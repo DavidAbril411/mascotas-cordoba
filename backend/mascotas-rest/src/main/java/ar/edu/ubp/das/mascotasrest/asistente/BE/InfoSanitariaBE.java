@@ -54,7 +54,7 @@ public class InfoSanitariaBE {
         this.anioNacimiento = anioNacimiento;
     }
 
-    public boolean getVive() {
+    public boolean isVive() {
         return vive;
     }
 

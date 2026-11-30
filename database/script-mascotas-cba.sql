@@ -1111,6 +1111,165 @@ go
 -- execute dbo.get_info_sanitaria_ciudadano @cuil='27280001112'
 
 /* ------------------------------------------
+   Procedimiento: get_mascotas_ciudadano
+   Mascotas asociadas al perfil del ciudadano (RF20).
+   estadoSanitario: tomando la última atención de cada tipo,
+   'Con vencimientos' si alguna ya venció, 'Al día' si no,
+   'Sin registros' si la mascota no tiene atenciones.
+   ------------------------------------------ */
+create or alter procedure dbo.get_mascotas_ciudadano
+(
+ @cuil			varchar(11)
+)
+as
+begin
+
+  select nroRegMunicipal = m.nro_reg_municipal,
+         nrm             = 'MUN-' + right('000000' + convert(varchar(10), m.nro_reg_municipal), 6),
+         nombre          = m.nombre,
+         nomEspecie      = iif(m.sexo = 'H', left(d.nom_valor_dominio, len(d.nom_valor_dominio) - 1) + 'a', d.nom_valor_dominio),
+         raza            = r.valor_caracteristica,
+         sexo            = m.sexo,
+         edad            = case
+                             when m.año_nacimiento is null then null
+                             when year(getdate()) - m.año_nacimiento = 1 then '1 año'
+                             else convert(varchar(5), year(getdate()) - m.año_nacimiento) + ' años'
+                           end,
+         microchip       = m.microchip,
+         vive            = m.vive,
+         estadoSanitario = case
+                             when not exists (select 1
+                                                from dbo.informacion_sanitaria i (nolock)
+                                               where i.nro_reg_municipal = m.nro_reg_municipal) then 'Sin registros'
+                             when exists (select 1
+                                            from dbo.informacion_sanitaria i (nolock)
+                                           where i.nro_reg_municipal = m.nro_reg_municipal
+                                             and i.fecha_vencimiento < convert(date, getdate())
+                                             and i.nro_registro = (select max(u.nro_registro)
+                                                                     from dbo.informacion_sanitaria u (nolock)
+                                                                    where u.nro_reg_municipal = i.nro_reg_municipal
+                                                                      and u.cod_tipo_atencion = i.cod_tipo_atencion)) then 'Con vencimientos'
+                             else 'Al día'
+                           end
+    from dbo.ciudadanos c (nolock)
+         join dbo.mascotas m (nolock)
+           on c.id_ciudadano = m.id_responsable
+         left join dbo.caracteristicas_mascotas e (nolock)
+           on m.nro_reg_municipal = e.nro_reg_municipal
+          and e.cod_rasgo         = 'ESP'
+         left join dbo.dominio_rasgos_mascotas d (nolock)
+           on e.cod_rasgo         = d.cod_rasgo
+          and e.nro_valor_dominio = d.nro_valor_dominio
+         left join dbo.caracteristicas_mascotas r (nolock)
+           on m.nro_reg_municipal = r.nro_reg_municipal
+          and r.cod_rasgo         = 'RAZ'
+   where c.cuil = @cuil
+   order by m.nombre
+
+end
+go
+
+-- execute dbo.get_mascotas_ciudadano @cuil='27280001112'
+
+/* ------------------------------------------
+   Procedimiento: get_carnet_mascota
+   Cabecera del carnet sanitario (RF10). Solo devuelve una fila si
+   la mascota es del ciudadano. El código de verificación no se
+   guarda: es un hash del NRM, del último registro sanitario y de
+   una clave secreta. Cuando entra una atención nueva, el código
+   cambia y el anterior deja de ser el vigente.
+   ------------------------------------------ */
+create or alter procedure dbo.get_carnet_mascota
+(
+ @cuil					varchar(11),
+ @nro_reg_municipal		integer,
+ @clave					varchar(100)
+)
+as
+begin
+
+  declare @codigo varchar(64)
+
+  select @codigo = convert(varchar(64), hashbytes('SHA2_256', concat(m.nro_reg_municipal, '|',
+                                                                     isnull(max(i.nro_registro), 0), '|',
+                                                                     @clave)), 2)
+    from dbo.mascotas m (nolock)
+         left join dbo.informacion_sanitaria i (nolock)
+           on m.nro_reg_municipal = i.nro_reg_municipal
+   where m.nro_reg_municipal = @nro_reg_municipal
+   group by m.nro_reg_municipal
+
+  select nroRegMunicipal = m.nro_reg_municipal,
+         nrm             = 'MUN-' + right('000000' + convert(varchar(10), m.nro_reg_municipal), 6),
+         nombre          = m.nombre,
+         nomEspecie      = iif(m.sexo = 'H', left(d.nom_valor_dominio, len(d.nom_valor_dominio) - 1) + 'a', d.nom_valor_dominio),
+         raza            = r.valor_caracteristica,
+         sexo            = m.sexo,
+         anioNacimiento  = m.año_nacimiento,
+         microchip       = m.microchip,
+         propietario     = c.apellido + ', ' + c.nombre,
+         cuilPropietario = c.cuil,
+         fechaEmision    = convert(varchar(10), getdate(), 103),
+         codVerificacion = substring(@codigo, 1, 4) + '-' + substring(@codigo, 5, 4) + '-' + substring(@codigo, 9, 4)
+    from dbo.ciudadanos c (nolock)
+         join dbo.mascotas m (nolock)
+           on c.id_ciudadano = m.id_responsable
+         left join dbo.caracteristicas_mascotas e (nolock)
+           on m.nro_reg_municipal = e.nro_reg_municipal
+          and e.cod_rasgo         = 'ESP'
+         left join dbo.dominio_rasgos_mascotas d (nolock)
+           on e.cod_rasgo         = d.cod_rasgo
+          and e.nro_valor_dominio = d.nro_valor_dominio
+         left join dbo.caracteristicas_mascotas r (nolock)
+           on m.nro_reg_municipal = r.nro_reg_municipal
+          and r.cod_rasgo         = 'RAZ'
+   where c.cuil              = @cuil
+     and m.nro_reg_municipal = @nro_reg_municipal
+
+end
+go
+
+-- execute dbo.get_carnet_mascota @cuil='27280001112', @nro_reg_municipal=1, @clave='clave'
+
+/* ------------------------------------------
+   Procedimiento: get_practicas_vigentes
+   Última atención de cada tipo de la mascota: es la información
+   sanitaria vigente que muestra el carnet.
+   ------------------------------------------ */
+create or alter procedure dbo.get_practicas_vigentes
+(
+ @nro_reg_municipal		integer
+)
+as
+begin
+
+  select tipoAtencion     = t.desc_tipo_atencion,
+         fechaAtencion    = convert(varchar(10), i.fecha_atencion, 103),
+         detalleAtencion  = i.detalle_atencion,
+         fechaVencimiento = convert(varchar(10), i.fecha_vencimiento, 103),
+         vencida          = iif(i.fecha_vencimiento < convert(date, getdate()), 1, 0),
+         veterinaria      = v.razon_social,
+         profesional      = p.apellido + ', ' + p.nombre
+    from dbo.informacion_sanitaria i (nolock)
+         join dbo.tipos_atencion_sanitaria t (nolock)
+           on i.cod_tipo_atencion = t.cod_tipo_atencion
+         join dbo.veterinarias v (nolock)
+           on i.id_veterinaria = v.id_veterinaria
+         join dbo.ciudadanos p (nolock)
+           on i.id_profesional = p.id_ciudadano
+   where i.nro_reg_municipal = @nro_reg_municipal
+     and i.nro_registro      = (select max(u.nro_registro)
+                                  from dbo.informacion_sanitaria u (nolock)
+                                 where u.nro_reg_municipal = i.nro_reg_municipal
+                                   and u.cod_tipo_atencion = i.cod_tipo_atencion)
+   order by t.desc_tipo_atencion
+
+end
+go
+
+-- execute dbo.get_practicas_vigentes @nro_reg_municipal=1
+
+/* ------------------------------------------
    Datos iniciales: usuario de refugio
    ------------------------------------------ */
 insert into dbo.ciudadanos(apellido, nombre, cuil, clave, correo, telefono, domicilio, habilitado)

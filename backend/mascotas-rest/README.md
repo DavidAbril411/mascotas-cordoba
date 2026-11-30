@@ -52,6 +52,8 @@ Las de `/publicaciones` llevan además `Authorization: Bearer <token>`, con el J
 |---|---|---|---|
 | POST | `/sesiones` | `{"cuil": "20123456789", "clave": "123456"}` | 200 con el usuario, su refugio (`idRefugio` = 0 si es un ciudadano sin refugio) y el `token` · 401 con el mensaje si las credenciales no son válidas |
 | POST | `/refugios` | ver ejemplo | 200 con el `idRefugio` · 400 con el mensaje si faltan datos o el CUIL ya está registrado |
+| GET | `/mascotas/listado` | (con `Authorization: Bearer`) | 200 con las mascotas del ciudadano: `nroRegMunicipal`, `nrm`, `nombre`, `nomEspecie`, `raza`, `sexo`, `edad`, `microchip`, `vive` y `estadoSanitario` (`Al día`, `Con vencimientos` o `Sin registros`) |
+| GET | `/mascotas/{nroRegMunicipal}/carnet` | (con `Authorization: Bearer`) | 200 con el carnet: datos de la mascota y del propietario, `fechaEmision`, `codVerificacion`, `practicas` (última atención de cada tipo) e `imagen` (PNG en base64) · 404 si la mascota no es del ciudadano |
 | POST | `/asistente/consulta` | `{"consulta": "¿Qué vacunas tiene mi perro?"}` (con `Authorization: Bearer`) | 200 con `{"respuesta": "..."}` · 400 si la consulta está vacía · 503 si el proveedor de IA no responde |
 | GET | `/veterinarias/listado` | | 200 con las veterinarias activas: `idVeterinaria`, `razonSocial`, `domicilio`, `telefono`, `correo`, `horarios` y `servicios` (nombres separados por coma) |
 | GET | `/veterinarias/servicios` | | 200 con `[{"codigo": "VAC", "nombre": "Vacunación"}, …]` (combo del filtro) |
@@ -144,6 +146,17 @@ Ejemplo de `GET /refugios/1`:
   "cantPublicaciones": 2
 }
 ```
+
+## Mis mascotas y carnet sanitario (RF20, RF10 y RF11)
+
+Código en el paquete `mascotas` (`BE`, `repositories`, `resources`, `utils`). Las mascotas salen de `mascotas.id_responsable` (las cargan las veterinarias con la integración).
+
+- `dbo.get_mascotas_ciudadano`: listado con el estado sanitario (mira la última atención de cada tipo: si alguna venció, `Con vencimientos`).
+- `dbo.get_carnet_mascota`: cabecera del carnet; solo trae la fila si la mascota es del ciudadano del token. El **código de verificación** no se guarda: es un hash SHA-256 del NRM, del último registro sanitario y de una clave secreta (`security.carnet-secret`, variable `CARNET_SECRET`). Cuando entra una atención nueva el código cambia, así que un carnet viejo deja de ser el vigente.
+- `dbo.get_practicas_vigentes`: última atención de cada tipo, con su vencimiento, veterinaria y profesional.
+- `utils/CarnetImagen`: dibuja el carnet como PNG con Java estándar (`java.awt` + `ImageIO`, sin librerías) y lo devuelve en base64, como las fotos de las publicaciones. La imagen de Tomcat ya trae las fuentes que hacen falta.
+
+Falta la validación del carnet por terceros (servicio SOAP `ValidarCarnet`, RF11).
 
 ## Asistente virtual (RF21)
 
