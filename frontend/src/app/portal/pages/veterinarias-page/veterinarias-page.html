@@ -42,7 +42,7 @@
         <div class="row g-4">
           @for (veterinaria of veterinariasFiltradas; track veterinaria.idVeterinaria) {
           <div class="col-12 col-md-6 col-lg-4">
-            <div class="card border-0 rounded-4 shadow-sm h-100">
+            <div class="card card-hover border-0 rounded-4 shadow-sm h-100">
               <div class="card-body">
                 <h4 class="fw-bold mb-1">{{ veterinaria.razonSocial | titlecase }}</h4>
                 @if (veterinaria.domicilio) {
