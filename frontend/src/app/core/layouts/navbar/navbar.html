@@ -22,15 +22,17 @@
           <a class="nav-link" routerLink="/refugios" routerLinkActive="active"><i class="bi bi-heart me-2"></i>Refugios</a>
         </li>
         @if (usuario(); as u) {
+        @if (u.idRefugio) {
         <li class="nav-item">
           <a class="nav-link" routerLink="/publicaciones" routerLinkActive="active"><i class="bi bi-house me-2"></i>Publicaciones</a>
         </li>
+        }
         <li class="nav-item dropdown ms-md-2">
           <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
             <i class="bi bi-person-circle me-2"></i>CUIL: {{ u.cuil | slice:0:2 }}-{{ u.cuil | slice:2:10 }}-{{ u.cuil | slice:10 }}
           </a>
           <ul class="dropdown-menu dropdown-menu-end">
-            <li><span class="dropdown-item-text text-body-secondary small">{{ u.razonSocial }}</span></li>
+            <li><span class="dropdown-item-text text-body-secondary small">{{ u.razonSocial ?? u.nombre + ' ' + u.apellido }}</span></li>
             <li><hr class="dropdown-divider" /></li>
             <li>
               <button type="button" class="dropdown-item" (click)="cerrarSesion()">

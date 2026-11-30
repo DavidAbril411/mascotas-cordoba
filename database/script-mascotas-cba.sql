@@ -2,6 +2,7 @@ use mascotas_cba
 go
 
 drop procedure if exists dbo.ins_sesion
+drop procedure if exists dbo.get_usuario_refugio
 drop table if exists dbo.sesiones
 drop table if exists dbo.logs_integraciones
 drop table if exists dbo.horarios_refugios
@@ -392,9 +393,11 @@ go
 -- declare @id integer execute dbo.ins_refugio @razon_social='REFUGIO PATITAS', @correo='patitas@refugio.org', @habilitacion_municipal='HM-0002', @apellido='GOMEZ', @nombre='ANA', @cuil='27234567894', @clave='clave123', @correo_responsable='ana@mail.com', @id_refugio=@id output select @id
 
 /* ------------------------------------------
-   Procedimiento: get_usuario_refugio
+   Procedimiento: get_usuario
+   Inicia sesión cualquier ciudadano habilitado. Si es responsable
+   de un refugio trae también el refugio (si no, idRefugio = 0).
    ------------------------------------------ */
-create or alter procedure dbo.get_usuario_refugio
+create or alter procedure dbo.get_usuario
 (
  @cuil			varchar(11),
  @clave			varchar(20)
@@ -408,10 +411,10 @@ begin
          nombre      = c.nombre,
          cuil        = c.cuil,
          correo      = c.correo,
-         idRefugio   = r.id_refugio,
+         idRefugio   = isnull(r.id_refugio, 0),
          razonSocial = r.razon_social
     from dbo.ciudadanos c (nolock)
-         join dbo.refugios r (nolock)
+         left join dbo.refugios r (nolock)
            on c.id_ciudadano = r.id_responsable
    where c.cuil       = @cuil
      and c.clave      = @clave
@@ -421,7 +424,7 @@ begin
 end
 go
 
--- execute dbo.get_usuario_refugio @cuil='20123456789', @clave='123456'
+-- execute dbo.get_usuario @cuil='20123456789', @clave='123456'
 
 /* ------------------------------------------
    Procedimiento: get_especies
@@ -1060,6 +1063,52 @@ end
 go
 
 -- execute dbo.ins_log_integracion @proceso='INTEGRACION VETERINARIAS', @organizacion='VETERINARIA SAN ROQUE', @detalle='Connection refused', @error=1
+
+/* ------------------------------------------
+   Procedimiento: get_info_sanitaria_ciudadano
+   Mascotas de un ciudadano con sus atenciones sanitarias
+   (una fila por atención). Lo usa el asistente virtual.
+   ------------------------------------------ */
+create or alter procedure dbo.get_info_sanitaria_ciudadano
+(
+ @cuil			varchar(11)
+)
+as
+begin
+
+  select nrm              = 'MUN-' + right('000000' + convert(varchar(10), m.nro_reg_municipal), 6),
+         nombre           = m.nombre,
+         especie          = d.nom_valor_dominio,
+         sexo             = m.sexo,
+         anioNacimiento   = m.año_nacimiento,
+         vive             = m.vive,
+         fechaAtencion    = convert(varchar(10), i.fecha_atencion, 103),
+         tipoAtencion     = t.desc_tipo_atencion,
+         detalleAtencion  = i.detalle_atencion,
+         fechaVencimiento = convert(varchar(10), i.fecha_vencimiento, 103),
+         veterinaria      = v.razon_social
+    from dbo.ciudadanos c (nolock)
+         join dbo.mascotas m (nolock)
+           on c.id_ciudadano = m.id_responsable
+         left join dbo.caracteristicas_mascotas e (nolock)
+           on m.nro_reg_municipal = e.nro_reg_municipal
+          and e.cod_rasgo         = 'ESP'
+         left join dbo.dominio_rasgos_mascotas d (nolock)
+           on e.cod_rasgo         = d.cod_rasgo
+          and e.nro_valor_dominio = d.nro_valor_dominio
+         left join dbo.informacion_sanitaria i (nolock)
+           on m.nro_reg_municipal = i.nro_reg_municipal
+         left join dbo.tipos_atencion_sanitaria t (nolock)
+           on i.cod_tipo_atencion = t.cod_tipo_atencion
+         left join dbo.veterinarias v (nolock)
+           on i.id_veterinaria = v.id_veterinaria
+   where c.cuil = @cuil
+   order by m.nombre, i.fecha_atencion
+
+end
+go
+
+-- execute dbo.get_info_sanitaria_ciudadano @cuil='27280001112'
 
 /* ------------------------------------------
    Datos iniciales: usuario de refugio

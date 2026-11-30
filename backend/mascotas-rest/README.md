@@ -50,8 +50,9 @@ Las de `/publicaciones` llevan además `Authorization: Bearer <token>`, con el J
 
 | Método | URI | Body | Respuesta |
 |---|---|---|---|
-| POST | `/sesiones` | `{"cuil": "20123456789", "clave": "123456"}` | 200 con el usuario, su refugio y el `token` · 401 con el mensaje si las credenciales no son válidas |
+| POST | `/sesiones` | `{"cuil": "20123456789", "clave": "123456"}` | 200 con el usuario, su refugio (`idRefugio` = 0 si es un ciudadano sin refugio) y el `token` · 401 con el mensaje si las credenciales no son válidas |
 | POST | `/refugios` | ver ejemplo | 200 con el `idRefugio` · 400 con el mensaje si faltan datos o el CUIL ya está registrado |
+| POST | `/asistente/consulta` | `{"consulta": "¿Qué vacunas tiene mi perro?"}` (con `Authorization: Bearer`) | 200 con `{"respuesta": "..."}` · 400 si la consulta está vacía · 503 si el proveedor de IA no responde |
 | GET | `/veterinarias/listado` | | 200 con las veterinarias activas: `idVeterinaria`, `razonSocial`, `domicilio`, `telefono`, `correo`, `horarios` y `servicios` (nombres separados por coma) |
 | GET | `/veterinarias/servicios` | | 200 con `[{"codigo": "VAC", "nombre": "Vacunación"}, …]` (combo del filtro) |
 | POST | `/veterinarias/integracion` | | 200 con el resultado de cada veterinaria activa (ver [Integración con las veterinarias](#integración-con-las-veterinarias-rf06-y-rf09)) |
@@ -116,7 +117,7 @@ Respuesta del login:
 }
 ```
 
-El login valida las credenciales con `dbo.get_usuario_refugio` y firma el JWT en `config/JwtUtil` (librería `jjwt`). El frontend Angular guarda este usuario en el `sessionStorage` del navegador (`SesionService`): la sesión se mantiene aunque se recargue la página y se pierde al cerrar la pestaña, y su interceptor manda el token en cada llamada.
+El login valida las credenciales con `dbo.get_usuario` y firma el JWT en `config/JwtUtil` (librería `jjwt`). El frontend Angular guarda este usuario en el `sessionStorage` del navegador (`SesionService`): la sesión se mantiene aunque se recargue la página y se pierde al cerrar la pestaña, y su interceptor manda el token en cada llamada.
 
 ### Consultas públicas del portal (RF17 y RF18)
 
@@ -143,6 +144,19 @@ Ejemplo de `GET /refugios/1`:
   "cantPublicaciones": 2
 }
 ```
+
+## Asistente virtual (RF21)
+
+Buscador del home: `POST /asistente/consulta`, con JWT. Cada consulta es independiente (no se guarda historial). Código en el paquete `asistente` (`BE`, `repositories`, `resources`, `services`), con la estructura del ejemplo de IA de la profe (`planificador-back`):
+
+- `services/AsistenteService` (abstracta, como `PlanificadorService`): arma la respuesta en dos pasos ReAct. Primero el modelo razona (THOUGHT) y elige herramientas (ACTION, tool calling); después el backend las ejecuta contra la base con el usuario del token (OBSERVATION) y se le pide al modelo la respuesta final con esos datos.
+- `services/OpenRouterService` (`@Service("OpenRouterService")`, copia de `OllamaService` con `RestClient` + Gson): llama a `POST {base-url}/chat/completions` de OpenRouter. Para cambiar de proveedor se agrega otra subclase y se cambia el `@Qualifier` del Resource.
+- Herramientas: `consultar_mis_mascotas` (`dbo.get_info_sanitaria_ciudadano`, mascotas del usuario con sus vacunas y atenciones) y `consultar_veterinarias` (`dbo.get_veterinarias`). No tienen parámetros: de quién son los datos sale del token, nunca del modelo.
+- Solo responde temas de animales; si la pregunta es de otro tema dice que no puede ayudar. Sin sesión, el portal no llama al servicio y avisa que hay que iniciar sesión.
+
+Configuración (`application.properties`): `openrouter.api-key` (variable `OPENROUTER_API_KEY`, **no se escribe en el repo**: en IntelliJ va en *Run > Edit Configurations > Environment variables*), `openrouter.model` (`OPENROUTER_MODEL`, por defecto `deepseek/deepseek-chat-v3.1`; tiene que ser un modelo con soporte de *tools*) y `openrouter.base-url` (`OPENROUTER_BASE_URL`).
+
+Prueba que pidió la profe: iniciar sesión con el dueño de una mascota que cargó una veterinaria (con la integración, la clave inicial del ciudadano es su CUIL; p. ej. `27280001112`), preguntar "¿Qué vacunas tiene mi perro?", cambiar la vacuna en `informacion_sanitaria` (o en la base de la veterinaria y volver a correr la integración) y preguntar de nuevo: la respuesta cambia.
 
 ## CORS
 
