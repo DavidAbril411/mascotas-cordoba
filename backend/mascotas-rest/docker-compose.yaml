@@ -14,6 +14,7 @@ services:
       - DB_NAME=mascotas_cba
       - DB_USER=sa
       - DB_PASSWORD=Pyxis.2026
+      - OPENROUTER_API_KEY=${OPENROUTER_API_KEY}
 
   # Instancia 2
   app-test:

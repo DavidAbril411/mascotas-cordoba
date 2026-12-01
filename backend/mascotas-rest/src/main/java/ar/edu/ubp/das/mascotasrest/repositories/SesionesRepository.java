@@ -15,9 +15,9 @@ public class SesionesRepository {
     @Autowired
     private JdbcTemplate jdbcTemplate;
 
-    public List<UsuarioBE> getUsuarioRefugio(LoginDataBE login) {
+    public List<UsuarioBE> getUsuario(LoginDataBE login) {
         return jdbcTemplate.query(
-            "exec dbo.get_usuario_refugio ?, ?",
+            "exec dbo.get_usuario ?, ?",
             new BeanPropertyRowMapper<>(UsuarioBE.class),
             login.getCuil(),
             login.getClave()
