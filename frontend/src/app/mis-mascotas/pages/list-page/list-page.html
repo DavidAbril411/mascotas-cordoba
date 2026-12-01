@@ -1,0 +1,79 @@
+<app-navbar></app-navbar>
+
+<div class="container py-4">
+  <div class="card border-0 rounded-4 shadow-sm mb-4">
+    <div class="card-body p-4">
+      <span class="badge bg-success">Registro Único de Mascotas</span>
+      <h1 class="fw-bold mt-2 mb-2">Mis mascotas</h1>
+      <p class="text-body-secondary mb-0">Las mascotas asociadas a tu perfil, con la información que registraron las
+        veterinarias adheridas al programa.</p>
+    </div>
+  </div>
+
+  @if (listado().length > 0) {
+    <div class="row g-4">
+      @for (mascota of listado(); track mascota.nroRegMunicipal) {
+      <div class="col-12 col-md-6 col-lg-4">
+        <div class="card border-0 rounded-4 shadow-sm h-100">
+          <div class="card-body d-flex flex-column p-4">
+            <div class="d-flex justify-content-between">
+              <div>
+                <h4 class="fw-bold mb-1">{{ mascota.nombre }}</h4>
+                <p class="text-body-secondary mb-0">NRM: {{ mascota.nrm }}</p>
+              </div>
+              @if (mascota.nomEspecie) {
+              <span class="badge bg-light text-dark border align-self-start">{{ mascota.nomEspecie }}</span>
+              }
+            </div>
+            <hr />
+            <div class="d-flex flex-wrap gap-2 mb-3">
+              <span class="dato rounded-3">
+                @if (mascota.sexo === 'H') {
+                <i class="bi bi-gender-female me-1"></i>Hembra
+                }
+                @else {
+                <i class="bi bi-gender-male me-1"></i>Macho
+                }
+              </span>
+              @if (mascota.edad) {
+              <span class="dato rounded-3"><i class="bi bi-calendar3 me-1"></i>{{ mascota.edad }}</span>
+              }
+              @if (mascota.raza) {
+              <span class="dato rounded-3"><i class="bi bi-tag me-1"></i>{{ mascota.raza }}</span>
+              }
+              @if (mascota.microchip) {
+              <span class="dato rounded-3"><i class="bi bi-cpu me-1"></i>{{ mascota.microchip }}</span>
+              }
+            </div>
+            <div class="mb-3">
+              @switch (mascota.estadoSanitario) {
+                @case ('Al día') {
+                <span class="badge text-bg-success"><i class="bi bi-check-circle me-1"></i>{{ mascota.estadoSanitario }}</span>
+                }
+                @case ('Con vencimientos') {
+                <span class="badge text-bg-danger"><i class="bi bi-exclamation-circle me-1"></i>{{ mascota.estadoSanitario }}</span>
+                }
+                @default {
+                <span class="badge text-bg-secondary">{{ mascota.estadoSanitario }}</span>
+                }
+              }
+              @if (!mascota.vive) {
+              <span class="badge text-bg-dark ms-1">Fallecida</span>
+              }
+            </div>
+            <div class="mt-auto">
+              <button type="button" class="btn btn-success" [routerLink]="['/mis-mascotas/carnet', mascota.nroRegMunicipal]">
+                <i class="bi bi-person-vcard me-2"></i>Ver carnet
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+      }
+    </div>
+  }
+  @else {
+    <div class="alert alert-info">Todavía no tenés mascotas registradas. Las registran las veterinarias adheridas al
+      programa cuando atienden a tu mascota.</div>
+  }
+</div>

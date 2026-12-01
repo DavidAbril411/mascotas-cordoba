@@ -11,6 +11,37 @@
     </div>
   </div>
 
+  <div class="card border-0 rounded-4 shadow-sm mb-4">
+    <div class="card-body p-4">
+      <form (ngSubmit)="consultar()">
+        <label for="iconsulta" class="form-label fw-semibold">
+          <i class="bi bi-stars text-success me-2"></i>Preguntale al asistente sobre tus mascotas
+        </label>
+        <div class="input-group input-group-lg">
+          <input id="iconsulta" type="text" class="form-control" placeholder="Ej.: ¿Qué vacunas le tocan a mi perro?"
+            (input)="limpiarRespuesta()" [formField]="form.consulta">
+          <button type="submit" class="btn btn-success">
+            Preguntar<i class="bi bi-search ms-2"></i>
+          </button>
+        </div>
+        @if (form.consulta().touched() && form.consulta().invalid()) {
+        <small class="text-danger">{{ form.consulta().errors()[0]?.message }}</small>
+        }
+      </form>
+      @if (respuesta(); as r) {
+      <div class="alert alert-success d-flex mt-3 mb-0">
+        <i class="bi bi-robot fs-4 me-3"></i>
+        <div>
+          <p class="respuesta mb-0">{{ r.respuesta }}</p>
+          @if (!usuario()) {
+          <a class="btn btn-sm btn-success mt-2" routerLink="/acceso">Ingresar</a>
+          }
+        </div>
+      </div>
+      }
+    </div>
+  </div>
+
   <div class="row g-4">
     <div class="col-12 col-md-4">
       <div class="card border-0 rounded-4 shadow-sm h-100">

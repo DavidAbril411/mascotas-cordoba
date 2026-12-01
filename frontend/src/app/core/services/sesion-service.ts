@@ -7,7 +7,7 @@ export interface IUsuario {
   cuil: string;
   correo: string;
   idRefugio: number;
-  razonSocial: string;
+  razonSocial: string | null;
   token: string;
 }
 

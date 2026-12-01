@@ -40,7 +40,7 @@ export class LoginPage implements OnInit {
     if (this.loginForm().valid()) {
       this._api.iniciarSesion(this.login()).subscribe((usuario: IUsuario) => {
         this._sesion.iniciar(usuario);
-        this._router.navigate(['/publicaciones']);
+        this._router.navigate([usuario.idRefugio ? '/publicaciones' : '/mis-mascotas']);
       });
     }
   }
