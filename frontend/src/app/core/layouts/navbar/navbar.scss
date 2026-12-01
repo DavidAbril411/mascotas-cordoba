@@ -3,3 +3,10 @@
   height: 40px;
   font-size: 1.25rem;
 }
+
+// Barra verde semitransparente: deja ver (borroso) lo que pasa por debajo al hacer scroll.
+.navbar-vidrio {
+  background-color: rgba(25, 135, 84, 0.85);
+  backdrop-filter: blur(var(--vidrio-desenfoque));
+  box-shadow: var(--sombra-suave);
+}

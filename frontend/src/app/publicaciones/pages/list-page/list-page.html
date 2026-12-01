@@ -47,7 +47,7 @@
         <div class="row g-4">
           @for (publicacion of publicacionesFiltradas; track publicacion.nroPublicacion) {
           <div class="col-12 col-md-6 col-lg-4">
-            <div class="card border-0 rounded-4 shadow-sm h-100 overflow-hidden">
+            <div class="card card-hover border-0 rounded-4 shadow-sm h-100 overflow-hidden">
               <div class="position-relative">
                 <img [src]="publicacion.foto" class="foto card-img-top" [alt]="publicacion.nombre" />
                 @switch (publicacion.estadoPublicacion) {
@@ -68,7 +68,7 @@
                     <h4 class="fw-bold mb-1">{{ publicacion.nombre }}</h4>
                     <p class="text-body-secondary mb-0">NRM: {{ publicacion.nrm }}</p>
                   </div>
-                  <span class="badge bg-light text-dark border">{{ publicacion.nomEspecie }}</span>
+                  <span class="badge bg-light text-dark border align-self-start">{{ publicacion.nomEspecie }}</span>
                 </div>
                 <hr />
                 <div class="d-flex flex-wrap gap-2 mb-3">
