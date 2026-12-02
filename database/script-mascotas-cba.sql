@@ -490,6 +490,52 @@ go
 -- execute dbo.get_publicaciones @id_refugio=1
 
 /* ------------------------------------------
+   Procedimiento: get_publicaciones_todas
+   ------------------------------------------ */
+create or alter procedure dbo.get_publicaciones_todas
+as
+begin
+
+  select nroPublicacion         = p.nro_publicacion,
+         nrm                    = 'MUN-' + right('000000' + convert(varchar(10), m.nro_reg_municipal), 6),
+         nombre                 = m.nombre,
+         nomEspecie             = iif(m.sexo = 'H', left(d.nom_valor_dominio, len(d.nom_valor_dominio) - 1) + 'a', d.nom_valor_dominio),
+         sexo                   = m.sexo,
+         edad                   = case
+                                    when m.año_nacimiento is null then null
+                                    when year(getdate()) - m.año_nacimiento = 1 then '1 año'
+                                    else convert(varchar(5), year(getdate()) - m.año_nacimiento) + ' años'
+                                  end,
+         raza                   = r.valor_caracteristica,
+         caracteristicasMascota = p.caracteristicas_mascota,
+         condicionAdopcion      = p.condicion_adopcion,
+         foto                   = p.foto,
+         estadoPublicacion      = p.estado_publicacion,
+         idRefugio              = p.id_refugio,
+         razonSocialRefugio     = f.razon_social
+    from dbo.publicaciones_adopcion p (nolock)
+         join dbo.mascotas m (nolock)
+           on p.nro_reg_municipal = m.nro_reg_municipal
+         left join dbo.caracteristicas_mascotas e (nolock)
+           on m.nro_reg_municipal = e.nro_reg_municipal
+          and e.cod_rasgo         = 'ESP'
+         left join dbo.dominio_rasgos_mascotas d (nolock)
+           on e.cod_rasgo         = d.cod_rasgo
+          and e.nro_valor_dominio = d.nro_valor_dominio
+         left join dbo.caracteristicas_mascotas r (nolock)
+           on m.nro_reg_municipal = r.nro_reg_municipal
+          and r.cod_rasgo         = 'RAZ'
+         left join dbo.refugios f (nolock)
+           on p.id_refugio = f.id_refugio
+      where p.estado_publicacion = 'A'
+   order by p.nro_publicacion
+
+end
+go
+
+-- execute dbo.get_publicaciones @id_refugio=1
+
+/* ------------------------------------------
    Procedimiento: ins_publicacion
    ------------------------------------------ */
 create or alter procedure dbo.ins_publicacion

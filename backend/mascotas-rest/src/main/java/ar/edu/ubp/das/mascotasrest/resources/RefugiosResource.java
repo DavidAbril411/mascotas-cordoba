@@ -50,6 +50,11 @@ public class RefugiosResource {
         return ResponseEntity.ok(repository.getPublicacionesActivas(refugio));
     }
 
+    @GetMapping("/adopciones")
+    public ResponseEntity<List<PublicacionBE>> getPublicaciones() {
+        return ResponseEntity.ok(repository.getPublicaciones());
+    }
+
     @PostMapping
     @Transactional
     public ResponseEntity registrarRefugio(@RequestBody RefugioDataBE refugio) {

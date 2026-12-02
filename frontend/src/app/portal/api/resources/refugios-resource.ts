@@ -22,5 +22,8 @@ export class RefugiosResource {
   getPublicacionesActivas(idRefugio: number): Observable<IAdopcion[]> {
     return this._http.get<IAdopcion[]>(`${this._baseUrl}/${idRefugio}/publicaciones`);
   }
+  getPublicacionesTodas(): Observable<IAdopcion[]> {
+  return this._http.get<IAdopcion[]>(`${this._baseUrl}/adopciones`);
+}
 
 }

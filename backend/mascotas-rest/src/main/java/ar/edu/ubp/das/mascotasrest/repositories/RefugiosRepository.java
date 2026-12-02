@@ -45,6 +45,13 @@ public class RefugiosRepository {
         );
     }
 
+    public List<PublicacionBE> getPublicaciones() {
+        return jdbcTemplate.query(
+                "exec dbo.get_publicaciones_todas",
+                new BeanPropertyRowMapper<>(PublicacionBE.class)
+        );
+    }
+
     public int insertarRefugio(RefugioDataBE refugio) {
         SimpleJdbcCall jdbcCall = new SimpleJdbcCall(jdbcTemplate)
             .withProcedureName("ins_refugio")

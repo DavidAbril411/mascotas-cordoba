@@ -6,6 +6,7 @@ import { serviciosResolver } from './resolvers/servicios-resolver';
 import { refugiosResolver } from './resolvers/refugios-resolver';
 import { datosRefugioResolver } from './resolvers/datos-refugio-resolver';
 import { adopcionesResolver } from './resolvers/adopciones-resolver';
+import { adopcionesTodasResolver } from './resolvers/adopciones-todas-resolver';
 
 export const routes: Routes = [
   { path: '', redirectTo: 'inicio', pathMatch: 'full' },
@@ -18,6 +19,10 @@ export const routes: Routes = [
   { path: 'refugios', loadComponent: () => import('./pages/refugios-page/refugios-page').then(m => m.RefugiosPage),
     resolve: {
       listado: refugiosResolver
+    }, providers: [RefugiosResource] },
+    { path: 'refugios/adopciones', loadComponent: () => import('./pages/adopciones-page/adopciones-page').then(m => m.AdopcionesPage),
+    resolve: {
+      publicaciones: adopcionesTodasResolver
     }, providers: [RefugiosResource] },
   { path: 'refugios/:id', loadComponent: () => import('./pages/refugio-page/refugio-page').then(m => m.RefugioPage),
     resolve: {

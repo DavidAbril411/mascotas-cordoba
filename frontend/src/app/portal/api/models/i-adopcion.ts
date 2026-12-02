@@ -9,4 +9,6 @@ export interface IAdopcion {
   caracteristicasMascota: string;
   condicionAdopcion: string;
   foto: string;
+  idRefugio: number;
+  razonSocialRefugio: string;
 }

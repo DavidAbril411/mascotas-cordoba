@@ -13,6 +13,8 @@ public class PublicacionBE {
     private String condicionAdopcion;
     private String foto;
     private String estadoPublicacion;
+    private int idRefugio;
+    private String razonSocialRefugio;
 
     public int getNroPublicacion() {
         return nroPublicacion;
@@ -102,4 +104,19 @@ public class PublicacionBE {
         this.estadoPublicacion = estadoPublicacion;
     }
 
+    public int getIdRefugio() {
+        return idRefugio;
+    }
+
+    public void setIdRefugio(int idRefugio) {
+        this.idRefugio = idRefugio;
+    }
+
+    public String getRazonSocialRefugio() {
+        return razonSocialRefugio;
+    }
+
+    public void setRazonSocialRefugio(String razonSocialRefugio) {
+        this.razonSocialRefugio = razonSocialRefugio;
+    }
 }

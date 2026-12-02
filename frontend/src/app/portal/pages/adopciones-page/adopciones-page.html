@@ -1,0 +1,72 @@
+<app-navbar></app-navbar>
+
+<div class="container py-4">
+  <h1 class="fw-bold mb-4">Mascotas en adopción</h1>
+
+  <div class="card border-0 shadow-sm mb-4">
+    <div class="card-body row g-3">
+      <div class="col-md-6">
+        <label for="iespecie" class="form-label">Especie</label>
+        <select id="iespecie" [formField]="filtroEspecieForm" class="form-select">
+          <option value="">Todas</option>
+          <option value="Perr">Perro</option>
+          <option value="Gat">Gato</option>
+        </select>
+      </div>
+      <div class="col-md-6">
+        <label for="isexo" class="form-label">Sexo</label>
+        <select id="isexo" [formField]="filtroSexoForm" class="form-select">
+          <option value="">Todos</option>
+          <option value="H">Hembra</option>
+          <option value="M">Macho</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  @if ((publicaciones() | filtrarPor:'nomEspecie':filtroEspecie() | filtrarPor:'sexo':filtroSexo()); as filtradas) {
+    @if (filtradas.length > 0) {
+      <div class="row g-4">
+        @for (publicacion of filtradas; track publicacion.nroPublicacion) {
+        <div class="col-12 col-md-6 col-lg-4">
+          <div class="card card-hover border-0 rounded-4 shadow-sm h-100 overflow-hidden">
+            <img [src]="publicacion.foto" class="foto card-img-top" [alt]="publicacion.nombre" />
+            <div class="card-body d-flex flex-column">
+              <div class="d-flex justify-content-between">
+                <h4 class="fw-bold mb-1">{{ publicacion.nombre }}</h4>
+                <span class="badge bg-light text-dark border align-self-start">{{ publicacion.nomEspecie }}</span>
+              </div>
+              <p class="text-body-secondary mb-2">
+                <i class="bi bi-house-heart me-1"></i>{{ publicacion.razonSocialRefugio | titlecase }}
+              </p>
+              <div class="d-flex flex-wrap gap-2 mb-3">
+                <span class="dato rounded-3">
+                  @if (publicacion.sexo === 'H') {
+                  <i class="bi bi-gender-female me-1"></i>Hembra
+                  }
+                  @else {
+                  <i class="bi bi-gender-male me-1"></i>Macho
+                  }
+                </span>
+                @if (publicacion.edad) {
+                <span class="dato rounded-3"><i class="bi bi-calendar3 me-1"></i>{{ publicacion.edad }}</span>
+                }
+                @if (publicacion.raza) {
+                <span class="dato rounded-3"><i class="bi bi-tag me-1"></i>{{ publicacion.raza }}</span>
+                }
+              </div>
+              <p class="small text-body-secondary">{{ publicacion.caracteristicasMascota }}</p>
+              <button type="button" class="btn btn-outline-success mt-auto" (click)="verRefugio(publicacion.idRefugio)">
+                Ver refugio
+              </button>
+            </div>
+          </div>
+        </div>
+        }
+      </div>
+    }
+    @else {
+      <div class="alert alert-info">No hay mascotas en adopción con esos filtros.</div>
+    }
+  }
+</div>
