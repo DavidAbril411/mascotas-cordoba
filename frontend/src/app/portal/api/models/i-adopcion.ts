@@ -9,4 +9,5 @@ export interface IAdopcion {
   caracteristicasMascota: string;
   condicionAdopcion: string;
   foto: string;
+  diasPublicada: number;
 }

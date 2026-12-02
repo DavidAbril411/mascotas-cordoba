@@ -468,7 +468,8 @@ begin
          caracteristicasMascota = p.caracteristicas_mascota,
          condicionAdopcion      = p.condicion_adopcion,
          foto                   = p.foto,
-         estadoPublicacion      = p.estado_publicacion
+         estadoPublicacion      = p.estado_publicacion,
+         diasPublicada          = datediff(day, p.fecha_publicacion, getdate())
     from dbo.publicaciones_adopcion p (nolock)
          join dbo.mascotas m (nolock)
            on p.nro_reg_municipal = m.nro_reg_municipal
@@ -689,7 +690,8 @@ begin
          caracteristicasMascota = p.caracteristicas_mascota,
          condicionAdopcion      = p.condicion_adopcion,
          foto                   = p.foto,
-         estadoPublicacion      = p.estado_publicacion
+         estadoPublicacion      = p.estado_publicacion,
+         diasPublicada          = datediff(day, p.fecha_publicacion, getdate())
     from dbo.publicaciones_adopcion p (nolock)
          join dbo.refugios f (nolock)
            on p.id_refugio = f.id_refugio

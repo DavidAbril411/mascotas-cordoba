@@ -50,6 +50,9 @@
             <div class="card card-hover border-0 rounded-4 shadow-sm h-100 overflow-hidden">
               <div class="position-relative">
                 <img [src]="publicacion.foto" class="foto card-img-top" [alt]="publicacion.nombre" />
+                @if (publicacion.diasPublicada < 7) {
+                  <span class="badge bg-success position-absolute top-0 start-0 m-3">Publicado hace {{ publicacion.diasPublicada }} días</span>
+                }
                 @switch (publicacion.estadoPublicacion) {
                   @case ('A') {
                   <span class="badge bg-success position-absolute top-0 end-0 m-3"><i class="bi bi-check-circle me-2"></i>Activa</span>

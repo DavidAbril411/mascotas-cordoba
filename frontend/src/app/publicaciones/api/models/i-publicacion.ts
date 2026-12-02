@@ -10,4 +10,5 @@ export interface IPublicacion {
   condicionAdopcion: string;
   foto: string;
   estadoPublicacion: string;
+  diasPublicada: number;
 }

@@ -13,6 +13,7 @@ public class PublicacionBE {
     private String condicionAdopcion;
     private String foto;
     private String estadoPublicacion;
+    private int diasPublicada;
 
     public int getNroPublicacion() {
         return nroPublicacion;
@@ -100,6 +101,14 @@ public class PublicacionBE {
 
     public void setEstadoPublicacion(String estadoPublicacion) {
         this.estadoPublicacion = estadoPublicacion;
+    }
+
+    public int getDiasPublicada() {
+        return diasPublicada;
+    }
+
+    public void setDiasPublicada(int diasPublicada) {
+        this.diasPublicada = diasPublicada;
     }
 
 }
