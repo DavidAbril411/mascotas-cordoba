@@ -67,8 +67,6 @@ go
    - PARAMETROS: JSON con cómo se llama cada operación del contrato
      en esa veterinaria (ruta REST o servicio + operación SOAP).
    - API_KEY: credencial que la veterinaria le dio a la Municipalidad.
-   Las veterinarias 2 (REST) y 4 (SOAP) quedan configuradas pero
-   apagadas en la demo, para mostrar la tolerancia a fallos.
    ------------------------------------------ */
 insert into dbo.configuracion_veterinatarias(id_veterinaria, cod_atributo, valor)
 values(1, 'TECNOLOGIA', 'REST'),

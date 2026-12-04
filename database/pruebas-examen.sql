@@ -20,8 +20,7 @@ go
 declare @id_persona integer, @id_mascota integer
 insert into dbo.personas(apellido, nombre, tipo_documento, nro_documento, correo, telefono,
 domicilio)
-values('MORENO', 'JULIAN', 'CUIL', '20350007778', 'julian.moreno@mail.com', '3515550404', 'AV. COLON
-500')
+values('MORENO', 'JULIAN', 'CUIL', '20350007778', 'julian.moreno@mail.com', '3515550404', 'AV. COLON 500')
 set @id_persona = @@identity
 insert into dbo.mascotas(nombre, cod_especie, id_raza, sexo, fecha_nacimiento, color, pelaje,
 microchip, vive, nro_reg_municipal)

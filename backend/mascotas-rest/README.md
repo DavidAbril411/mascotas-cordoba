@@ -4,14 +4,14 @@ Backend REST de Mascotas Córdoba: **RF15 – Autenticar usuarios** (perfil Refu
 
 ## Base de datos
 
-Crear la base `mascotas_cba` y ejecutar `database/script-mascotas-cba.sql`. Crea todas las tablas del modelo lógico de la municipalidad, los procedimientos almacenados, las especies (Perro y Gato en `dominio_rasgos_mascotas`) y un usuario de prueba:
+Crear la base `mascotas_cba` y ejecutar, en este orden, `database/mascotas-cba/1-tablas.sql`, `2-procedimientos.sql` y `3-datos.sql`. Crean todas las tablas del modelo lógico de la municipalidad, los procedimientos almacenados, las especies (Perro y Gato en `dominio_rasgos_mascotas`) y un usuario de prueba:
 
 - CUIL `20123456789`, clave `123456` (refugio *REFUGIO HUELLITAS*).
 - CUIL `27301234567`, clave `123456` (refugio *REFUGIO COLITAS FELICES*).
 
 También carga los horarios de atención de los dos refugios y cinco veterinarias de prueba (cuatro activas y una inactiva, que no aparece en el portal). Las cuatro activas traen la configuración de la integración: la 1 y la 2 por REST, la 3 y la 4 por SOAP.
 
-El script borra y vuelve a crear todas las tablas: cada vez que se ejecuta se pierden los datos cargados (refugios registrados, publicaciones).
+Los scripts no tienen `drop`: `1-tablas.sql` se corre una vez con la base vacía y `2-procedimientos.sql` (`create or alter`) se puede volver a correr sin perder datos. Para empezar de cero, borrar la base a mano y crearla de nuevo (y también las de las veterinarias, que ya tienen guardado el NRM).
 
 ### Lo que se agrega al modelo lógico
 
@@ -20,7 +20,7 @@ El script borra y vuelve a crear todas las tablas: cada vez que se ejecuta se pi
 - Tres atributos en `atributos_sistema`, que se cargan por veterinaria en `configuracion_veterinatarias`: `ESTADO` (`A` activa, `I` inactiva), `HORARIOS` (texto) y `SERVICIOS` (códigos de `tipos_atencion_sanitaria` separados por coma, por ejemplo `VAC,DES,CAS`).
 - Un refugio está habilitado si su responsable tiene `ciudadanos.habilitado = 1`, que es lo mismo que mira el login.
 
-Para la instancia de test de Docker, crear también `mascotas_cba_test` (cambiar el `use` de la primera línea del script).
+Para la instancia de test de Docker, crear también `mascotas_cba_test` (cambiar el `use` de la primera línea de los tres scripts).
 
 ## Ejecutar desde IntelliJ
 
@@ -53,11 +53,12 @@ Las de `/publicaciones` llevan además `Authorization: Bearer <token>`, con el J
 | POST | `/sesiones` | `{"cuil": "20123456789", "clave": "123456"}` | 200 con el usuario, su refugio (`idRefugio` = 0 si es un ciudadano sin refugio) y el `token` · 401 con el mensaje si las credenciales no son válidas |
 | POST | `/refugios` | ver ejemplo | 200 con el `idRefugio` · 400 con el mensaje si faltan datos o el CUIL ya está registrado |
 | GET | `/mascotas/listado` | (con `Authorization: Bearer`) | 200 con las mascotas del ciudadano: `nroRegMunicipal`, `nrm`, `nombre`, `nomEspecie`, `raza`, `sexo`, `edad`, `microchip`, `vive` y `estadoSanitario` (`Al día`, `Con vencimientos` o `Sin registros`) |
-| GET | `/mascotas/{nroRegMunicipal}/carnet` | (con `Authorization: Bearer`) | 200 con el carnet: datos de la mascota y del propietario, `fechaEmision`, `codVerificacion`, `practicas` (última atención de cada tipo) e `imagen` (PNG en base64) · 404 si la mascota no es del ciudadano |
-| POST | `/asistente/consulta` | `{"consulta": "¿Qué vacunas tiene mi perro?"}` (con `Authorization: Bearer`) | 200 con `{"respuesta": "..."}` · 400 si la consulta está vacía · 503 si el proveedor de IA no responde |
+| GET | `/mascotas/{nroRegMunicipal}/carnet` | (con `Authorization: Bearer`) | 200 con el carnet: datos de la mascota y del propietario, `fechaEmision`, `codVerificacion`, `practicas` (todo lo de la última fecha de atención de cada tipo) e `imagen` (PNG en base64) · 404 si la mascota no es del ciudadano |
+| POST | `/asistente/consulta` | `{"consulta": "¿Qué vacunas tiene mi perro?", "idConversacion": null}` (con `Authorization: Bearer`) | 200 con `{"respuesta": "...", "idConversacion": "..."}` (el front manda ese id en las preguntas siguientes para seguir la conversación) · 400 si la consulta está vacía · 503 si el proveedor de IA no responde |
 | GET | `/veterinarias/listado` | | 200 con las veterinarias activas: `idVeterinaria`, `razonSocial`, `domicilio`, `telefono`, `correo`, `horarios` y `servicios` (nombres separados por coma) |
 | GET | `/veterinarias/servicios` | | 200 con `[{"codigo": "VAC", "nombre": "Vacunación"}, …]` (combo del filtro) |
-| POST | `/veterinarias/integracion` | | 200 con el resultado de cada veterinaria activa (ver [Integración con las veterinarias](#integración-con-las-veterinarias-rf06-y-rf09)) |
+| POST | `/veterinarias/integracion/mascotas` | | 200 con el resultado de cada veterinaria activa (ver [Integración con las veterinarias](#integración-con-las-veterinarias-rf06-y-rf09)) |
+| POST | `/veterinarias/integracion/atenciones` | | 200 con el resultado de cada veterinaria activa |
 | GET | `/refugios/listado` | | 200 con los refugios habilitados: `idRefugio`, `razonSocial`, `domicilio`, `telefono`, `correo`, `horarios` y `cantPublicaciones` (publicaciones activas) |
 | GET | `/refugios/{idRefugio}` | | 200 con los datos del refugio · 404 con el mensaje si no existe o no está habilitado |
 | GET | `/refugios/{idRefugio}/publicaciones` | | 200 con las publicaciones **activas** del refugio (las pausadas y finalizadas no se ven en el portal) |
@@ -177,12 +178,18 @@ Prueba que pidió la profe: iniciar sesión con el dueño de una mascota que car
 
 ## Integración con las veterinarias (RF06 y RF09)
 
-`POST /veterinarias/integracion` (sólo API Key; se dispara desde Postman) recorre las veterinarias activas y, con cada una:
+Son dos procesos independientes (sólo API Key; se disparan desde Postman), pensados para correr en horarios distintos. Los dos recorren las veterinarias activas.
+
+`POST /veterinarias/integracion/mascotas` (proceso `REGISTRO DE MASCOTAS` en el log), con cada veterinaria:
 
 1. Le pide las **mascotas pendientes** (las que todavía no tienen NRM).
 2. Registra cada mascota en el Registro Único con `dbo.ins_mascota_veterinaria`: si ya existe (mismo microchip, o mismo nombre + año de nacimiento + responsable) recupera su NRM; si no, la da de alta con su responsable (si no era ciudadano), especie, raza y pelaje.
 3. Le **informa el NRM** a la veterinaria.
-4. Le pide las **atenciones** (información sanitaria) de sus mascotas con NRM y registra cada una con `dbo.ins_atencion_veterinaria`.
+
+`POST /veterinarias/integracion/atenciones` (proceso `ENVIO DE ATENCIONES`), con cada veterinaria:
+
+1. Le pide las **atenciones** (información sanitaria) de sus mascotas con NRM: una fila por cada renglón del detalle (cada vacuna, desparasitación o intervención por separado, con su `nroDetalle`).
+2. Registra cada una con `dbo.ins_atencion_veterinaria`.
 
 ### Nada fijo en el código
 
@@ -206,13 +213,13 @@ Spring junta los dos en un `Map<String, ClienteVeterinaria>` cuyas claves son lo
 
 ### Tolerancia a fallos
 
-- Si una veterinaria no responde (apagada, URL o API Key incorrecta), se guarda el error en `logs_integraciones` y se sigue con la próxima.
+- Si una veterinaria no responde (caída, URL o API Key incorrecta), se guarda el error en `logs_integraciones` y se sigue con la próxima.
 - Si falla una mascota o una atención, se guarda el error con la referencia y se sigue con la siguiente.
 - Cada mascota y cada atención se registra en su propia transacción (`@Transactional` en `insertarMascota` e `insertarAtencion` del Repository): un error en la mascota 30 no deshace las 29 anteriores.
-- Se puede disparar las veces que haga falta. Una mascota que ya está no se duplica (y se le vuelve a informar el NRM si la veterinaria no lo recibió). **La misma atención es la misma mascota + fecha de atención + tipo**: si llega de nuevo y cambió algo (por ejemplo la veterinaria corrigió la vacuna) se actualiza; si no cambió, no se toca.
+- Se puede disparar las veces que haga falta. Una mascota que ya está no se duplica (y se le vuelve a informar el NRM si la veterinaria no lo recibió). **El mismo renglón es la misma mascota + fecha de atención + tipo + veterinaria + `nroDetalle`** (como `informacion_sanitaria` no se modifica, el renglón se reconoce por el orden en que llegó): si llega de nuevo y cambió algo (por ejemplo la veterinaria corrigió la vacuna) se actualiza; si no cambió, no se toca.
 - Cada atención trae si la mascota **vive**, y se actualiza en `mascotas.vive`.
 
-Respuesta (dos veterinarias apagadas):
+Respuesta de `/veterinarias/integracion/atenciones` (con la veterinaria 2 caída):
 
 ```json
 [
@@ -221,7 +228,7 @@ Respuesta (dos veterinarias apagadas):
     "razonSocial": "VETERINARIA SAN ROQUE",
     "tecnologia": "REST",
     "estado": "OK",
-    "mascotasInformadas": 2,
+    "mascotasInformadas": 0,
     "atencionesNuevas": 3,
     "atencionesActualizadas": 0,
     "errores": []
@@ -247,7 +254,7 @@ Respuesta (dos veterinarias apagadas):
 |---|---|
 | Mascota | `mascotas` (`año_nacimiento` sale de la fecha de nacimiento, `vive`, `microchip`, `id_responsable`) + `caracteristicas_mascotas` (`ESP`, `RAZ`, `PEL`). Una especie que la Municipalidad no tenía se agrega a `dominio_rasgos_mascotas` |
 | Responsable y profesional | `ciudadanos` (si no existían, con clave inicial = su CUIL); el profesional también en `profesionales_veterinarias` |
-| Atención | `informacion_sanitaria`: `detalle_atencion` con las vacunas "planchadas" (por ejemplo `Antirrábica (lote AR-2291) · Séxtuple (lote SX-118)`) y `fecha_vencimiento` = próxima vacuna o próxima atención. Los tipos que no son del programa (consulta clínica, cirugía) no se registran, pero sí actualizan si la mascota vive |
+| Atención | `informacion_sanitaria`: un registro por renglón: `detalle_atencion` por ejemplo `Vacuna Antirrábica, lote AR-2291` o `Ovariohisterectomía. Reposo 10 días`, y `fecha_vencimiento` = próxima vacuna o próxima atención. Los tipos que no son del programa (consulta clínica, cirugía) no se registran, pero sí actualizan si la mascota vive |
 | Errores y resumen de cada corrida | `logs_integraciones` |
 
 El contrato de las veterinarias está en `backend/veterinaria-rest/README.md`.

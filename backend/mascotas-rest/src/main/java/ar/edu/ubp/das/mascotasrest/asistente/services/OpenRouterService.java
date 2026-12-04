@@ -30,7 +30,7 @@ public class OpenRouterService extends AsistenteService {
         ### PASO 2: ACTION (Llamada a Tool o Respuesta)
         - Si necesitas los datos de sus mascotas: ejecuta la herramienta 'consultar_mis_mascotas'.
         - Si necesitas las veterinarias: ejecuta la herramienta 'consultar_veterinarias'.
-        - Si necesitas los refugios: ejecuta 'consultar_mascotas_refugio'.
+        - Si necesitas las mascotas de su refugio: ejecuta la herramienta 'consultar_mascotas_refugio'.
         - Si necesitas dos cosas, ejecuta las dos herramientas que necesites.
         - Si necesitas las tres cosas, ejecuta las tres herramientas.
         - Si la consulta pregunta por las mascotas de OTRA persona (un vecino, un familiar, alguien por su nombre): NO ejecutes 'consultar_mis_mascotas', porque solo trae las del usuario.

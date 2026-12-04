@@ -1,4 +1,10 @@
-use veterinaria_4
+/* ------------------------------------------
+   Sistema de Gestión Veterinaria: PROCEDIMIENTOS (create or alter: se puede volver a correr sin perder datos)
+   Correr en cada base: veterinaria_1, veterinaria_2, veterinaria_3 y
+   veterinaria_4 (cambiar el use de abajo).
+   Orden: 1-tablas, 2-procedimientos, datos-veterinaria-N.
+   ------------------------------------------ */
+use veterinaria_1
 go
 
 /* ------------------------------------------
@@ -76,8 +82,9 @@ go
 /* ------------------------------------------
    Procedimiento: get_atenciones
    Atenciones de las mascotas que ya tienen NRM, "planchadas":
-   una fila por atención y tipo, con todas las vacunas o
-   intervenciones de ese tipo juntas en el detalle.
+   una fila por cada renglón del detalle de la atención (cada vacuna,
+   desparasitación o intervención por separado), con los datos de la
+   atención repetidos.
    ------------------------------------------ */
 create or alter procedure dbo.get_atenciones
 as
@@ -87,7 +94,9 @@ begin
          vive                 = m.vive,
          fechaAtencion        = convert(varchar(10), a.fecha_atencion, 23),
          codTipoAtencion = d.cod_tipo_atencion,
-         nroDetalle = d.nro_detalle,
+         -- renglón 1, 2, 3... dentro de la atención y el tipo, sin huecos aunque falte algún nro_detalle
+         nroDetalle = row_number() over (partition by a.id_mascota, a.nro_atencion, d.cod_tipo_atencion
+                                             order by d.nro_detalle),
          detalle = case
                      when d.cod_vacuna is not null
                      then 'Vacuna ' + v.nom_vacuna + isnull(', lote ' + d.lote_vacuna, '')
