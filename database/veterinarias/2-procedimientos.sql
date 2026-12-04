@@ -94,7 +94,9 @@ begin
          vive                 = m.vive,
          fechaAtencion        = convert(varchar(10), a.fecha_atencion, 23),
          codTipoAtencion = d.cod_tipo_atencion,
-         nroDetalle = d.nro_detalle,
+         -- renglón 1, 2, 3... dentro de la atención y el tipo, sin huecos aunque falte algún nro_detalle
+         nroDetalle = row_number() over (partition by a.id_mascota, a.nro_atencion, d.cod_tipo_atencion
+                                             order by d.nro_detalle),
          detalle = case
                      when d.cod_vacuna is not null
                      then 'Vacuna ' + v.nom_vacuna + isnull(', lote ' + d.lote_vacuna, '')
