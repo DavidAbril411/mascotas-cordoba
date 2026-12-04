@@ -1,6 +1,5 @@
 /* ------------------------------------------
    Datos de prueba: Veterinaria 4 - CENTRO VETERINARIO ALBERDI (SOAP)
-   En la demo queda apagada para mostrar la tolerancia a fallos.
    ------------------------------------------ */
 use veterinaria_4
 go

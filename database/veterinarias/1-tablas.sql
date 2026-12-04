@@ -1,4 +1,10 @@
-use veterinaria_4
+/* ------------------------------------------
+   Sistema de Gestión Veterinaria: TABLAS (sin drops: si la tabla existe, da error y no borra nada)
+   Correr en cada base: veterinaria_1, veterinaria_2, veterinaria_3 y
+   veterinaria_4 (cambiar el use de abajo).
+   Orden: 1-tablas, 2-procedimientos, datos-veterinaria-N.
+   ------------------------------------------ */
+use veterinaria_1
 go
 
 /* ------------------------------------------

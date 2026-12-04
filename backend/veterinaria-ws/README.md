@@ -5,9 +5,9 @@ Sistema de Gestión Veterinaria con servicios **SOAP** (JAX-WS + Apache CXF, com
 | Veterinaria | Puerto | Base | API Key | En la demo |
 |---|---|---|---|---|
 | 3 - VETERINARIA HUELLAS | 8095 | `veterinaria_3` | `VET3pL6qR1sT5vW9xZ2bC4nM8kH3jD7fG0aJ` | levantada |
-| 4 - CENTRO VETERINARIO ALBERDI | 8096 | `veterinaria_4` | `VET4sD2fG6hJ1kL5zX9cV3bN7mQ4wE8rT0aJ` | apagada (tolerancia a fallos) |
+| 4 - CENTRO VETERINARIO ALBERDI | 8096 | `veterinaria_4` | `VET4sD2fG6hJ1kL5zX9cV3bN7mQ4wE8rT0aJ` | operativa |
 
-La base es la misma que la de `veterinaria-rest` (`database/script-veterinaria.sql` + `database/datos-veterinaria-N.sql`), ver su README.
+La base es la misma que la de `veterinaria-rest` (`database/veterinarias/1-tablas.sql`, `2-procedimientos.sql` y `datos-veterinaria-N.sql`), ver su README.
 
 ## Ejecutar
 

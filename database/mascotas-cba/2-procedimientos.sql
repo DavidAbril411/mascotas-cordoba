@@ -184,7 +184,9 @@ end
 go
 
 /* ------------------------------------------
-   Procedimiento: .get_mascotas_refugio
+   Procedimiento: get_mascotas_refugio
+   Mascotas del refugio con su publicación (sin la foto).
+   Lo usa el asistente virtual.
    ------------------------------------------ */
 create or alter procedure dbo.get_mascotas_refugio
 (
@@ -208,7 +210,7 @@ begin
          condicionAdopcion      = p.condicion_adopcion,
          estadoPublicacion = case p.estado_publicacion
                                  when 'A' then 'Activa'
-                                 when 'P' then 'Pendiente'
+                                 when 'P' then 'Pausada'
                                  when 'F' then 'Finalizada'
                                  else 'Sin publicación'
                                end
@@ -230,7 +232,7 @@ begin
 end
 go
 
--- execute dbo.get_publicaciones @id_refugio=1
+-- execute dbo.get_mascotas_refugio @id_refugio=1
 
 /* ------------------------------------------
    Procedimiento: ins_publicacion
@@ -638,7 +640,8 @@ go
 /* ------------------------------------------
    Procedimiento: ins_atencion_veterinaria
    Registra una atención que mandó una veterinaria.
-   La misma atención = misma mascota + fecha de atención + tipo:
+   Cada fila es un renglón del detalle de la atención. El mismo renglón =
+   misma mascota + fecha de atención + tipo + veterinaria + nro de detalle:
    si ya está, se actualiza (por si la veterinaria la corrigió);
    así se puede volver a disparar la integración sin duplicar nada.
    También actualiza si la mascota vive.
@@ -653,7 +656,7 @@ create or alter procedure dbo.ins_atencion_veterinaria
  @vive						bit,
  @fecha_atencion			date,
  @cod_tipo_atencion			varchar(3),
- @nro_detalle smallint,
+ @nro_detalle				smallint,
  @detalle					varchar(4000)	= null,
  @fecha_proxima				date			= null,
  @cuil_profesional			varchar(11),
@@ -723,24 +726,23 @@ begin
      insert into dbo.profesionales_veterinarias(id_veterinaria, id_profesional, baja)
      values(@id_veterinaria, @id_profesional, 0)
 
-  -- ¿Es una atención que ya estaba registrada?
-  select @nro_registro = nro_registro
-    from dbo.informacion_sanitaria (nolock)
-   where nro_reg_municipal = @nro_reg_municipal
-     and fecha_atencion    = @fecha_atencion
-     and cod_tipo_atencion = @cod_tipo_atencion
+  -- ¿Es un detalle que ya estaba registrado?
+  -- Misma mascota + fecha + tipo + veterinaria, y el mismo número de renglón
+  select @nro_registro = x.nro_registro
+    from (select nro_registro,
+                 orden = row_number() over (order by nro_registro)
+            from dbo.informacion_sanitaria (nolock)
+           where nro_reg_municipal = @nro_reg_municipal
+             and fecha_atencion    = @fecha_atencion
+             and cod_tipo_atencion = @cod_tipo_atencion
+             and id_veterinaria    = @id_veterinaria) x
+   where x.orden = @nro_detalle
 
   if @nro_registro is null
      begin
-       select @nro_registro = x.nro_registro
-         from (select nro_registro,
-          orden = row_number() over (order by nro_registro)
-         from dbo.informacion_sanitaria (nolock)
+       select @nro_registro = isnull(max(nro_registro), 0) + 1
+         from dbo.informacion_sanitaria
         where nro_reg_municipal = @nro_reg_municipal
-         and fecha_atencion = @fecha_atencion
-         and cod_tipo_atencion = @cod_tipo_atencion
-         and id_veterinaria = @id_veterinaria) x
-        where x.orden = @nro_detalle
 
        insert into dbo.informacion_sanitaria(nro_reg_municipal, nro_registro, fecha_atencion, cod_tipo_atencion, detalle_atencion, fecha_vencimiento, id_veterinaria, id_profesional)
        values(@nro_reg_municipal,
@@ -781,7 +783,7 @@ begin
 end
 go
 
--- declare @r varchar(1) execute dbo.ins_atencion_veterinaria @id_veterinaria=1, @nro_reg_municipal=1, @vive=1, @fecha_atencion='2026-10-15', @cod_tipo_atencion='VAC', @detalle='Antirrábica (lote AR-2291)', @fecha_proxima='2027-10-15', @cuil_profesional='27250003334', @apellido_profesional='RIOS', @nombre_profesional='LAURA', @resultado=@r output select @r
+-- declare @r varchar(1) execute dbo.ins_atencion_veterinaria @id_veterinaria=1, @nro_reg_municipal=1, @vive=1, @fecha_atencion='2026-10-15', @cod_tipo_atencion='VAC', @nro_detalle=1, @detalle='Vacuna Antirrábica, lote AR-2291', @fecha_proxima='2027-10-15', @cuil_profesional='27250003334', @apellido_profesional='RIOS', @nombre_profesional='LAURA', @resultado=@r output select @r
 
 /* ------------------------------------------
    Procedimiento: ins_log_integracion
@@ -864,7 +866,7 @@ go
 /* ------------------------------------------
    Procedimiento: get_mascotas_ciudadano
    Mascotas asociadas al perfil del ciudadano (RF20).
-   estadoSanitario: tomando la última atención de cada tipo,
+   estadoSanitario: tomando la última fecha de atención de cada tipo,
    'Con vencimientos' si alguna ya venció, 'Al día' si no,
    'Sin registros' si la mascota no tiene atenciones.
    ------------------------------------------ */
@@ -896,7 +898,7 @@ begin
                                             from dbo.informacion_sanitaria i (nolock)
                                            where i.nro_reg_municipal = m.nro_reg_municipal
                                              and i.fecha_vencimiento < convert(date, getdate())
-                                             and i.nro_registro = (select max(u.nro_registro)
+                                             and i.fecha_atencion = (select max(u.fecha_atencion)
                                                                      from dbo.informacion_sanitaria u (nolock)
                                                                     where u.nro_reg_municipal = i.nro_reg_municipal
                                                                       and u.cod_tipo_atencion = i.cod_tipo_atencion)) then 'Con vencimientos'
@@ -984,7 +986,7 @@ go
 
 /* ------------------------------------------
    Procedimiento: get_practicas_vigentes
-   Última atención de cada tipo de la mascota: es la información
+   Todo lo de la última fecha de atención de cada tipo: es la información
    sanitaria vigente que muestra el carnet.
    ------------------------------------------ */
 create or alter procedure dbo.get_practicas_vigentes
@@ -1009,7 +1011,7 @@ begin
          join dbo.ciudadanos p (nolock)
            on i.id_profesional = p.id_ciudadano
    where i.nro_reg_municipal = @nro_reg_municipal
-     and i.nro_registro      = (select max(u.nro_registro)
+     and i.fecha_atencion    = (select max(u.fecha_atencion)
                                   from dbo.informacion_sanitaria u (nolock)
                                  where u.nro_reg_municipal = i.nro_reg_municipal
                                    and u.cod_tipo_atencion = i.cod_tipo_atencion)

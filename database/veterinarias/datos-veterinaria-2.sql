@@ -1,6 +1,5 @@
 /* ------------------------------------------
    Datos de prueba: Veterinaria 2 - CLINICA VETERINARIA DEL PARQUE (REST)
-   En la demo queda apagada para mostrar la tolerancia a fallos.
    ------------------------------------------ */
 use veterinaria_2
 go

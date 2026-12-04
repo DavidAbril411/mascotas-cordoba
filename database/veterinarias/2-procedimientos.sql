@@ -1,4 +1,10 @@
-use veterinaria_4
+/* ------------------------------------------
+   Sistema de Gestión Veterinaria: PROCEDIMIENTOS (create or alter: se puede volver a correr sin perder datos)
+   Correr en cada base: veterinaria_1, veterinaria_2, veterinaria_3 y
+   veterinaria_4 (cambiar el use de abajo).
+   Orden: 1-tablas, 2-procedimientos, datos-veterinaria-N.
+   ------------------------------------------ */
+use veterinaria_1
 go
 
 /* ------------------------------------------
@@ -76,8 +82,9 @@ go
 /* ------------------------------------------
    Procedimiento: get_atenciones
    Atenciones de las mascotas que ya tienen NRM, "planchadas":
-   una fila por atención y tipo, con todas las vacunas o
-   intervenciones de ese tipo juntas en el detalle.
+   una fila por cada renglón del detalle de la atención (cada vacuna,
+   desparasitación o intervención por separado), con los datos de la
+   atención repetidos.
    ------------------------------------------ */
 create or alter procedure dbo.get_atenciones
 as

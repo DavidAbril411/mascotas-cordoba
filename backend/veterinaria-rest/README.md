@@ -5,7 +5,7 @@ Sistema de Gestión Veterinaria con servicios **REST**. Emula a las veterinarias
 | Veterinaria | Puerto | Base | API Key | En la demo |
 |---|---|---|---|---|
 | 1 - VETERINARIA SAN ROQUE | 8091 | `veterinaria_1` | `VET1kR7pQ2mZ9xL4sT8vN3bH6yW1cF5dG0aJ` | levantada |
-| 2 - CLINICA VETERINARIA DEL PARQUE | 8092 | `veterinaria_2` | `VET2mW4nB8vC1xZ6kL9pQ3rT7yH2sD5fG0aJ` | apagada (tolerancia a fallos) |
+| 2 - CLINICA VETERINARIA DEL PARQUE | 8092 | `veterinaria_2` | `VET2mW4nB8vC1xZ6kL9pQ3rT7yH2sD5fG0aJ` | operativa |
 
 Las veterinarias 3 y 4 son SOAP: ver `backend/veterinaria-ws`.
 
@@ -14,8 +14,8 @@ Las veterinarias 3 y 4 son SOAP: ver `backend/veterinaria-ws`.
 Modelo lógico de la veterinaria (`02-Modelo-logico-veterinaria`), sin tablas nuevas. Por cada veterinaria:
 
 1. Crear la base (`create database veterinaria_1`).
-2. Ejecutar `database/script-veterinaria.sql` cambiando el `use` de la primera línea por la base que corresponde.
-3. Ejecutar `database/datos-veterinaria-N.sql` (ya trae su `use`).
+2. Ejecutar `database/veterinarias/1-tablas.sql` y `2-procedimientos.sql` cambiando el `use` del principio por la base que corresponde.
+3. Ejecutar `database/veterinarias/datos-veterinaria-N.sql` (ya trae su `use`).
 
 Datos de prueba:
 
@@ -88,7 +88,7 @@ La Municipalidad informa el NRM que le asignó a una mascota.
 
 ### `POST /atenciones/listado`
 
-Atenciones de las mascotas que ya tienen NRM. Body: `{}`. Una fila por atención y tipo de atención, con todo "planchado": si en la misma visita le pusieron dos vacunas, van juntas en `detalle`.
+Atenciones de las mascotas que ya tienen NRM. Body: `{}`. Una fila por cada renglón del detalle de la atención, con los datos de la atención repetidos ("planchado"): si en la misma visita le pusieron dos vacunas, llegan dos filas, cada una con su `nroDetalle`, su lote y su vencimiento.
 
 ```json
 [
@@ -97,7 +97,8 @@ Atenciones de las mascotas que ya tienen NRM. Body: `{}`. Una fila por atención
     "vive": true,
     "fechaAtencion": "2026-10-15",
     "codTipoAtencion": "VAC",
-    "detalle": "Antirrábica (lote AR-2291) · Séxtuple (lote SX-118). Control anual sin observaciones",
+    "nroDetalle": 1,
+    "detalle": "Vacuna Antirrábica, lote AR-2291",
     "fechaProxima": "2027-10-15",
     "cuilProfesional": "27250003334",
     "apellidoProfesional": "RIOS",
