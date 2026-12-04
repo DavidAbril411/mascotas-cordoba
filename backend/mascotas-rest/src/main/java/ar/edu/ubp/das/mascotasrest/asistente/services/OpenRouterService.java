@@ -1,5 +1,6 @@
 package ar.edu.ubp.das.mascotasrest.asistente.services;
 
+import ar.edu.ubp.das.mascotasrest.asistente.BE.MensajeBE;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -23,11 +24,16 @@ public class OpenRouterService extends AsistenteService {
         - Si la consulta NO trata sobre animales o mascotas (por ejemplo: deportes, política, recetas de cocina, programación), determina que está FUERA DE TEMA.
         - Si la consulta pregunta por las mascotas del usuario (sus vacunas, desparasitaciones, castraciones, vencimientos, qué le falta o cuándo le toca), determina que necesitas los datos de SUS mascotas.
         - Si la consulta pregunta dónde vacunar, castrar o atender a una mascota, o por las veterinarias adheridas, determina que necesitas el listado de veterinarias.
-
+        - Si pregunta por las mascotas de su refugio (en adopción, publicaciones, cuántas tiene), necesitas las mascotas de SU refugio.
+        - Ten en cuenta los mensajes anteriores para entender a qué se refiere la consulta
+        
         ### PASO 2: ACTION (Llamada a Tool o Respuesta)
         - Si necesitas los datos de sus mascotas: ejecuta la herramienta 'consultar_mis_mascotas'.
         - Si necesitas las veterinarias: ejecuta la herramienta 'consultar_veterinarias'.
-        - Si necesitas las dos cosas, ejecuta las dos herramientas.
+        - Si necesitas los refugios: ejecuta 'consultar_mascotas_refugio'.
+        - Si necesitas dos cosas, ejecuta las dos herramientas que necesites.
+        - Si necesitas las tres cosas, ejecuta las tres herramientas.
+        - Si la consulta pregunta por las mascotas de OTRA persona (un vecino, un familiar, alguien por su nombre): NO ejecutes 'consultar_mis_mascotas', porque solo trae las del usuario.
         - Si está FUERA DE TEMA o es una pregunta general sobre animales: NO ejecutes ninguna función (Tool).
         """;
 
@@ -42,12 +48,15 @@ public class OpenRouterService extends AsistenteService {
     }
 
     @Override
-    protected List<String> elegirHerramientas(String consulta) {
+    protected List<String> elegirHerramientas(String consulta, List<MensajeBE> historial) {
         JsonArray tools = new JsonArray();
         tools.add(crearHerramienta("consultar_mis_mascotas",
                 "Obtiene las mascotas registradas a nombre del usuario que inició sesión, con su información sanitaria: vacunas, desparasitaciones, castraciones y esterilizaciones, con la fecha de atención, la fecha de vencimiento y la veterinaria que la registró."));
         tools.add(crearHerramienta("consultar_veterinarias",
                 "Obtiene las veterinarias adheridas al programa que están activas, con su domicilio, teléfono, horarios y los servicios que prestan."));
+        tools.add(crearHerramienta("consultar_mascotas_refugio",
+                "Obtiene las mascotas del refugio del usuario que inició sesión (solo si es responsable"
+                        + " de un refugio), con el estado de su publicación: activa, pausada o finalizada."));
 
         JsonObject requestBody = new JsonObject();
         requestBody.addProperty("model", model);
@@ -57,6 +66,7 @@ public class OpenRouterService extends AsistenteService {
         systemMsg.addProperty("role", "system");
         systemMsg.addProperty("content", OPENROUTER_INSTRUCTIONS_REACT);
         messages.add(systemMsg);
+        agregarHistorial(messages, historial);
 
         JsonObject userMsg = new JsonObject();
         userMsg.addProperty("role", "user");
@@ -82,7 +92,7 @@ public class OpenRouterService extends AsistenteService {
     }
 
     @Override
-    protected String generarRespuestaFinal(String inputFinal) {
+    protected String generarRespuestaFinal(String inputFinal, List<MensajeBE> historial) {
         JsonObject requestBody = new JsonObject();
         requestBody.addProperty("model", model);
 
@@ -91,6 +101,7 @@ public class OpenRouterService extends AsistenteService {
         systemMsg.addProperty("role", "system");
         systemMsg.addProperty("content", INSTRUCTIONS_FINAL);
         messages.add(systemMsg);
+        agregarHistorial(messages, historial);
 
         JsonObject userMsg = new JsonObject();
         userMsg.addProperty("role", "user");
@@ -138,4 +149,12 @@ public class OpenRouterService extends AsistenteService {
                 .getAsJsonObject("message");
     }
 
+    private void agregarHistorial(JsonArray messages, List<MensajeBE> historial) {
+        for (MensajeBE mensaje : historial) {
+            JsonObject msg = new JsonObject();
+            msg.addProperty("role", mensaje.getRol());
+            msg.addProperty("content", mensaje.getContenido());
+            messages.add(msg);
+        }
+    }
 }

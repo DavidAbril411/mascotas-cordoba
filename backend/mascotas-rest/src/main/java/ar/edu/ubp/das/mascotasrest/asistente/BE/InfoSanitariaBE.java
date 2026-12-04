@@ -2,6 +2,7 @@ package ar.edu.ubp.das.mascotasrest.asistente.BE;
 
 public class InfoSanitariaBE {
 
+    private String responsable;
     private String nrm;
     private String nombre;
     private String especie;
@@ -102,4 +103,7 @@ public class InfoSanitariaBE {
         this.veterinaria = veterinaria;
     }
 
+    public String getResponsable() { return responsable; }
+
+    public void setResponsable(String responsable) { this.responsable = responsable; }
 }

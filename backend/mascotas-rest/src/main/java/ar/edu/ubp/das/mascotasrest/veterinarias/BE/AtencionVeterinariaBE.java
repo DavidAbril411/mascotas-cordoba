@@ -13,6 +13,7 @@ public class AtencionVeterinariaBE {
     private boolean vive;
     private String fechaAtencion;
     private String codTipoAtencion;
+    private int nroDetalle;
     private String detalle;
     private String fechaProxima;
     private String cuilProfesional;
@@ -117,4 +118,11 @@ public class AtencionVeterinariaBE {
         this.matriculaProfesional = matriculaProfesional;
     }
 
+    public int getNroDetalle() {
+        return nroDetalle;
+    }
+
+    public void setNroDetalle(int nroDetalle) {
+        this.nroDetalle = nroDetalle;
+    }
 }

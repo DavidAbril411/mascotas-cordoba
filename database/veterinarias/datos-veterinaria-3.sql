@@ -40,3 +40,10 @@ values(1, 1, 'VAC', 1, 'ANT', 'AR-3310', '2027-11-02', null, null),
       (2, 1, 'CON', 1, null, null, null, 'Gotas óticas cada 12 horas por 7 días', null),
       (3, 1, 'CON', 1, null, null, null, null, null)
 go
+
+insert into dbo.atencion_sanitaria values(1, 2, 3, '2026-11-28', '2027-02-28', null)
+insert into dbo.detalle_atencion_sanitaria
+values(1, 2, 'DES', 1, null, null, null, 'Pipeta antipulgas', null),
+(1, 2, 'DES', 2, null, null, null, 'Antiparasitario interno, 1 comprimido', null),
+(1, 2, 'CTL', 1, null, null, null, 'Control de peso', null)
+go

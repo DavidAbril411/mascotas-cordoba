@@ -22,7 +22,8 @@ import java.util.Map;
 @RequestMapping("/veterinarias")
 public class VeterinariasResource {
 
-    private static final String PROCESO = "INTEGRACION VETERINARIAS";
+    private static final String PROCESO_MASCOTAS = "REGISTRO DE MASCOTAS";
+    private static final String PROCESO_ATENCIONES = "ENVIO DE ATENCIONES";
 
     @Autowired
     private VeterinariasRepository repository;
@@ -42,47 +43,78 @@ public class VeterinariasResource {
         return ResponseEntity.ok(repository.getServicios());
     }
 
-    @PostMapping("/integracion")
-    public ResponseEntity<List<ResultadoIntegracionBE>> integrarVeterinarias() {
+
+    @PostMapping("/integracion/mascotas")
+    public ResponseEntity<List<ResultadoIntegracionBE>> registrarMascotas() {
         List<ResultadoIntegracionBE> resultados = new ArrayList<>();
         for (ConfiguracionVeterinariaBE veterinaria : repository.getConfiguraciones()) {
-            resultados.add(integrarVeterinaria(veterinaria));
+            ResultadoIntegracionBE resultado = nuevoResultado(veterinaria);
+            ClienteVeterinaria cliente = getCliente(PROCESO_MASCOTAS, veterinaria, resultado);
+            if (cliente != null) {
+                try {
+                    registrarMascotas(veterinaria, cliente, resultado);
+                    resultado.setEstado(resultado.getErrores().isEmpty() ? "OK" : "CON ERRORES");
+                }
+                catch (Exception e) {
+                    registrarError(PROCESO_MASCOTAS, veterinaria, resultado, null,
+                            "No se pudo comunicar con la veterinaria: " + getMensaje(e));
+                    resultado.setEstado("NO DISPONIBLE");
+                }
+                registrarLog(PROCESO_MASCOTAS, veterinaria, null,
+                        "Mascotas informadas: " + resultado.getMascotasInformadas() +
+                                ". Errores: " + resultado.getErrores().size() + ".", false);
+            }
+            resultados.add(resultado);
         }
         return ResponseEntity.ok(resultados);
     }
 
-    private ResultadoIntegracionBE integrarVeterinaria(ConfiguracionVeterinariaBE veterinaria) {
+    @PostMapping("/integracion/atenciones")
+    public ResponseEntity<List<ResultadoIntegracionBE>> enviarAtenciones() {
+        List<ResultadoIntegracionBE> resultados = new ArrayList<>();
+        for (ConfiguracionVeterinariaBE veterinaria : repository.getConfiguraciones()) {
+            ResultadoIntegracionBE resultado = nuevoResultado(veterinaria);
+            ClienteVeterinaria cliente = getCliente(PROCESO_ATENCIONES, veterinaria, resultado);
+            if (cliente != null) {
+                try {
+                    registrarAtenciones(veterinaria, cliente, resultado);
+                    resultado.setEstado(resultado.getErrores().isEmpty() ? "OK" : "CON ERRORES");
+                }
+                catch (Exception e) {
+                    registrarError(PROCESO_ATENCIONES, veterinaria, resultado, null,
+                            "No se pudo comunicar con la veterinaria: " + getMensaje(e));
+                    resultado.setEstado("NO DISPONIBLE");
+                }
+                registrarLog(PROCESO_ATENCIONES, veterinaria, null,
+                        "Atenciones nuevas: " + resultado.getAtencionesNuevas() +
+                                ". Atenciones actualizadas: " + resultado.getAtencionesActualizadas() +
+                                ". Errores: " + resultado.getErrores().size() + ".", false);
+            }
+            resultados.add(resultado);
+        }
+        return ResponseEntity.ok(resultados);
+    }
+
+    private ResultadoIntegracionBE nuevoResultado(ConfiguracionVeterinariaBE veterinaria) {
         ResultadoIntegracionBE resultado = new ResultadoIntegracionBE();
         resultado.setIdVeterinaria(veterinaria.getIdVeterinaria());
         resultado.setRazonSocial(veterinaria.getRazonSocial());
         resultado.setTecnologia(veterinaria.getTecnologia());
         resultado.setErrores(new ArrayList<>());
-
-        ClienteVeterinaria cliente = veterinaria.getTecnologia() == null ? null : clientes.get(veterinaria.getTecnologia());
-        if (cliente == null || vacio(veterinaria.getUrl()) || vacio(veterinaria.getParametros()) || vacio(veterinaria.getApiKey())) {
-            registrarError(veterinaria, resultado, null, "La veterinaria no tiene bien configurada la integración (tecnología, URL, parámetros o API Key).");
-            resultado.setEstado("NO DISPONIBLE");
-            return resultado;
-        }
-
-        try {
-            registrarMascotas(veterinaria, cliente, resultado);
-            registrarAtenciones(veterinaria, cliente, resultado);
-            resultado.setEstado(resultado.getErrores().isEmpty() ? "OK" : "CON ERRORES");
-        }
-        catch (Exception e) {
-            // La veterinaria no responde: se guarda el log y se sigue con la próxima
-            registrarError(veterinaria, resultado, null, "No se pudo comunicar con la veterinaria: " + getMensaje(e));
-            resultado.setEstado("NO DISPONIBLE");
-        }
-
-        registrarLog(veterinaria, null,
-                "Mascotas informadas: " + resultado.getMascotasInformadas() +
-                ". Atenciones nuevas: " + resultado.getAtencionesNuevas() +
-                ". Atenciones actualizadas: " + resultado.getAtencionesActualizadas() +
-                ". Errores: " + resultado.getErrores().size() + ".", false);
-
         return resultado;
+    }
+    private ClienteVeterinaria getCliente(String proceso, ConfiguracionVeterinariaBE veterinaria,
+                                          ResultadoIntegracionBE resultado) {
+        ClienteVeterinaria cliente = veterinaria.getTecnologia() == null ? null
+                : clientes.get(veterinaria.getTecnologia());
+        if (cliente == null || vacio(veterinaria.getUrl()) || vacio(veterinaria.getParametros())
+                || vacio(veterinaria.getApiKey())) {
+            registrarError(proceso, veterinaria, resultado, null,
+                    "La veterinaria no tiene bien configurada la integración.");
+            resultado.setEstado("NO DISPONIBLE");
+            return null;
+        }
+        return cliente;
     }
 
     private void registrarMascotas(ConfiguracionVeterinariaBE veterinaria, ClienteVeterinaria cliente, ResultadoIntegracionBE resultado) {
@@ -96,7 +128,7 @@ public class VeterinariasResource {
                     vacio(mascota.getCuilResponsable()) ||
                     vacio(mascota.getApellidoResponsable()) ||
                     vacio(mascota.getNombreResponsable())) {
-                    registrarError(veterinaria, resultado, referencia, "Faltan datos obligatorios de la mascota o de su responsable.");
+                    registrarError(PROCESO_MASCOTAS, veterinaria, resultado, referencia, "Faltan datos obligatorios de la mascota o de su responsable.");
                     continue;
                 }
 
@@ -108,14 +140,14 @@ public class VeterinariasResource {
                 resultado.setMascotasInformadas(resultado.getMascotasInformadas() + 1);
             }
             catch (Exception e) {
-                registrarError(veterinaria, resultado, referencia, getMensaje(e));
+                registrarError(PROCESO_MASCOTAS, veterinaria, resultado, referencia, getMensaje(e));
             }
         }
     }
 
     private void registrarAtenciones(ConfiguracionVeterinariaBE veterinaria, ClienteVeterinaria cliente, ResultadoIntegracionBE resultado) {
         for (AtencionVeterinariaBE atencion : cliente.getAtenciones(veterinaria)) {
-            String referencia = "Atención NRM " + atencion.getNroRegMunicipal() + " del " + atencion.getFechaAtencion() + " (" + atencion.getCodTipoAtencion() + ")";
+            String referencia = "Atención NRM " + atencion.getNroRegMunicipal() + " del " + atencion.getFechaAtencion() + " (" + atencion.getCodTipoAtencion() + " " + atencion.getNroDetalle() + ")";
             try {
                 if (atencion.getNroRegMunicipal() <= 0 ||
                     vacio(atencion.getFechaAtencion()) ||
@@ -123,7 +155,7 @@ public class VeterinariasResource {
                     vacio(atencion.getCuilProfesional()) ||
                     vacio(atencion.getApellidoProfesional()) ||
                     vacio(atencion.getNombreProfesional())) {
-                    registrarError(veterinaria, resultado, referencia, "Faltan datos obligatorios de la atención o del profesional.");
+                    registrarError(PROCESO_ATENCIONES, veterinaria, resultado, referencia, "Faltan datos obligatorios de la atención o del profesional.");
                     continue;
                 }
 
@@ -132,24 +164,24 @@ public class VeterinariasResource {
                 switch (repository.insertarAtencion(atencion)) {
                     case "N" -> resultado.setAtencionesNuevas(resultado.getAtencionesNuevas() + 1);
                     case "A" -> resultado.setAtencionesActualizadas(resultado.getAtencionesActualizadas() + 1);
-                    case "X" -> registrarError(veterinaria, resultado, referencia, "El NRM no existe en el Registro Único.");
+                    case "X" -> registrarError(PROCESO_ATENCIONES, veterinaria, resultado, referencia, "El NRM no existe en el Registro Único.");
                     default -> { }
                 }
             }
             catch (Exception e) {
-                registrarError(veterinaria, resultado, referencia, getMensaje(e));
+                registrarError(PROCESO_ATENCIONES, veterinaria, resultado, referencia, getMensaje(e));
             }
         }
     }
 
-    private void registrarError(ConfiguracionVeterinariaBE veterinaria, ResultadoIntegracionBE resultado, String referencia, String detalle) {
+    private void registrarError(String proceso, ConfiguracionVeterinariaBE veterinaria, ResultadoIntegracionBE resultado, String referencia, String detalle) {
         resultado.getErrores().add(referencia == null ? detalle : referencia + ": " + detalle);
-        registrarLog(veterinaria, referencia, detalle, true);
+        registrarLog(proceso, veterinaria, referencia, detalle, true);
     }
 
-    private void registrarLog(ConfiguracionVeterinariaBE veterinaria, String referencia, String detalle, boolean error) {
+    private void registrarLog(String proceso, ConfiguracionVeterinariaBE veterinaria, String referencia, String detalle, boolean error) {
         LogIntegracionBE log = new LogIntegracionBE();
-        log.setProceso(PROCESO);
+        log.setProceso(proceso);
         log.setOrganizacion(veterinaria.getRazonSocial());
         log.setReferencia(referencia);
         log.setDetalle(detalle);

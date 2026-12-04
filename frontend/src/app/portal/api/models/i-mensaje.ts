@@ -1,0 +1,1 @@
+export interface IMensaje { rol: 'usuario' | 'asistente'; texto: string; }

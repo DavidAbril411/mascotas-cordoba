@@ -5,9 +5,11 @@
     <div class="card-body p-4">
       <span class="badge bg-success">Programa Municipal de Bienestar Animal</span>
       <h1 class="fw-bold mt-2 mb-2">Bienvenidos a Mascotas Córdoba</h1>
-      <p class="text-body-secondary mb-0">El portal de la Municipalidad de Córdoba para el cuidado responsable de
-        las mascotas: consultá las veterinarias adheridas al programa y conocé a las mascotas que esperan una familia
-        en los refugios de la ciudad.</p>
+      <p class="text-body-secondary mb-0">
+        El portal de la Municipalidad de Córdoba para el cuidado responsable de las mascotas:
+        consultá las veterinarias adheridas al programa y conocé a las mascotas que esperan una
+        familia en los refugios de la ciudad.
+      </p>
     </div>
   </div>
 
@@ -18,26 +20,36 @@
           <i class="bi bi-stars text-success me-2"></i>Preguntale al asistente sobre tus mascotas
         </label>
         <div class="input-group input-group-lg">
-          <input id="iconsulta" type="text" class="form-control" placeholder="Ej.: ¿Qué vacunas le tocan a mi perro?"
-            (input)="limpiarRespuesta()" [formField]="form.consulta">
+          <input
+            id="iconsulta"
+            type="text"
+            class="form-control"
+            placeholder="Ej.: ¿Qué vacunas le tocan a mi perro?"
+            [formField]="form.consulta"
+          />
           <button type="submit" class="btn btn-success">
             Preguntar<i class="bi bi-search ms-2"></i>
           </button>
         </div>
         @if (form.consulta().touched() && form.consulta().invalid()) {
-        <small class="text-danger">{{ form.consulta().errors()[0]?.message }}</small>
+          <small class="text-danger">{{ form.consulta().errors()[0]?.message }}</small>
         }
       </form>
-      @if (respuesta(); as r) {
-      <div class="alert alert-success d-flex mt-3 mb-0">
-        <i class="bi bi-robot fs-4 me-3"></i>
-        <div>
-          <p class="respuesta mb-0">{{ r.respuesta }}</p>
-          @if (!usuario()) {
-          <a class="btn btn-sm btn-success mt-2" routerLink="/acceso">Ingresar</a>
-          }
-        </div>
-      </div>
+      @for (mensaje of mensajes(); track $index) {
+        @if (mensaje.rol === 'asistente') {
+          <div class="alert alert-success d-flex mt-3 mb-0">
+            <i class="bi bi-robot fs-4 me-3"></i>
+            <p class="respuesta mb-0">{{ mensaje.texto }}</p>
+          </div>
+        } @else {
+          <div class="alert alert-light border d-flex mt-3 mb-0">
+            <i class="bi bi-person-circle fs-4 me-3 text-success"></i>
+            <p class="respuesta mb-0">{{ mensaje.texto }}</p>
+          </div>
+        }
+      }
+      @if (!usuario() && mensajes().length > 0) {
+        <a class="btn btn-sm btn-success mt-2" routerLink="/acceso">Ingresar</a>
       }
     </div>
   </div>
@@ -46,14 +58,20 @@
     <div class="col-12 col-md-4">
       <div class="card card-hover border-0 rounded-4 shadow-sm h-100">
         <div class="card-body d-flex flex-column p-4">
-          <span class="icono d-flex align-items-center justify-content-center rounded-circle bg-success text-white mb-3">
+          <span
+            class="icono d-flex align-items-center justify-content-center rounded-circle bg-success text-white mb-3"
+          >
             <i class="bi bi-hospital"></i>
           </span>
           <h4 class="fw-bold mb-2">Veterinarias adheridas</h4>
-          <p class="text-body-secondary">Buscá una veterinaria del programa y consultá su ubicación, sus horarios de
-            atención y los servicios que presta.</p>
+          <p class="text-body-secondary">
+            Buscá una veterinaria del programa y consultá su ubicación, sus horarios de atención y
+            los servicios que presta.
+          </p>
           <div class="mt-auto">
-            <button type="button" class="btn btn-success" routerLink="/veterinarias">Ver veterinarias</button>
+            <button type="button" class="btn btn-success" routerLink="/veterinarias">
+              Ver veterinarias
+            </button>
           </div>
         </div>
       </div>
@@ -61,14 +79,19 @@
     <div class="col-12 col-md-4">
       <div class="card card-hover border-0 rounded-4 shadow-sm h-100">
         <div class="card-body d-flex flex-column p-4">
-          <span class="icono d-flex align-items-center justify-content-center rounded-circle bg-success text-white mb-3">
+          <span
+            class="icono d-flex align-items-center justify-content-center rounded-circle bg-success text-white mb-3"
+          >
             <i class="bi bi-heart"></i>
           </span>
           <h4 class="fw-bold mb-2">Refugios y adopción</h4>
-          <p class="text-body-secondary">Conocé los refugios adheridos y las mascotas que tienen disponibles para
-            adopción.</p>
+          <p class="text-body-secondary">
+            Conocé los refugios adheridos y las mascotas que tienen disponibles para adopción.
+          </p>
           <div class="mt-auto">
-            <button type="button" class="btn btn-success" routerLink="/refugios">Ver refugios</button>
+            <button type="button" class="btn btn-success" routerLink="/refugios">
+              Ver refugios
+            </button>
           </div>
         </div>
       </div>
@@ -76,14 +99,20 @@
     <div class="col-12 col-md-4">
       <div class="card card-hover border-0 rounded-4 shadow-sm h-100">
         <div class="card-body d-flex flex-column p-4">
-          <span class="icono d-flex align-items-center justify-content-center rounded-circle bg-success text-white mb-3">
+          <span
+            class="icono d-flex align-items-center justify-content-center rounded-circle bg-success text-white mb-3"
+          >
             <i class="bi bi-house"></i>
           </span>
           <h4 class="fw-bold mb-2">Soy un refugio</h4>
-          <p class="text-body-secondary">Ingresá con el CUIL del responsable para administrar las publicaciones de
-            adopción de tu refugio.</p>
+          <p class="text-body-secondary">
+            Ingresá con el CUIL del responsable para administrar las publicaciones de adopción de tu
+            refugio.
+          </p>
           <div class="mt-auto">
-            <button type="button" class="btn btn-outline-success" routerLink="/publicaciones">Gestionar publicaciones</button>
+            <button type="button" class="btn btn-outline-success" routerLink="/publicaciones">
+              Gestionar publicaciones
+            </button>
           </div>
         </div>
       </div>

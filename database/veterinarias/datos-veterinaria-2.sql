@@ -29,3 +29,13 @@ go
 insert into dbo.detalle_atencion_sanitaria(id_mascota, nro_atencion, cod_tipo_atencion, nro_detalle, cod_vacuna, lote_vacuna, fecha_prox_vacunacion, indicaciones, intervencion)
 values(1, 1, 'VAC', 1, 'SEX', 'SX-097', '2027-07-05', null, null)
 go
+
+insert into dbo.mascotas(nombre, cod_especie, id_raza, sexo, fecha_nacimiento, color, pelaje,
+microchip, vive, nro_reg_municipal)
+values('Pancho', 'PER', 1, 'M', '2012-02-02', 'Gris', 'Corto', null, 0, null)
+insert into dbo.responsables_mascotas values(2, 1, '2012-04-01', null, null, 1)
+insert into dbo.atencion_sanitaria values(1, 2, 2, '2026-11-25', '2027-02-25', null)
+insert into dbo.detalle_atencion_sanitaria
+values(1, 2, 'EST', 1, null, null, null, 'Collar isabelino por 7 días', 'Ovariohisterectomía'),
+(1, 2, 'DES', 1, null, null, null, 'Antiparasitario interno, 1 comprimido', null)
+go

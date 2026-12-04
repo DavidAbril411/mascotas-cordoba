@@ -1,8 +1,10 @@
 package ar.edu.ubp.das.mascotasrest.asistente.services;
 
+import ar.edu.ubp.das.mascotasrest.BE.PublicacionBE;
 import ar.edu.ubp.das.mascotasrest.BE.UsuarioBE;
 import ar.edu.ubp.das.mascotasrest.asistente.BE.ConsultaBE;
 import ar.edu.ubp.das.mascotasrest.asistente.BE.InfoSanitariaBE;
+import ar.edu.ubp.das.mascotasrest.asistente.BE.MensajeBE;
 import ar.edu.ubp.das.mascotasrest.asistente.BE.RespuestaBE;
 import ar.edu.ubp.das.mascotasrest.asistente.repositories.AsistenteRepository;
 import ar.edu.ubp.das.mascotasrest.veterinarias.repositories.VeterinariasRepository;
@@ -11,7 +13,11 @@ import org.springframework.beans.factory.annotation.Autowired;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 public abstract class AsistenteService {
 
@@ -23,6 +29,8 @@ public abstract class AsistenteService {
 
     protected final String model;
     protected final Gson gson;
+    // En memoria, no en la base: id de conversación -> mensajes
+    private final Map<String, List<MensajeBE>> conversaciones = new ConcurrentHashMap<>();
 
     protected static final String INSTRUCTIONS_FINAL = """
         Eres el asistente virtual de Mascotas Córdoba, el portal del Programa Municipal de Bienestar Animal de la Municipalidad de Córdoba.
@@ -34,6 +42,9 @@ public abstract class AsistenteService {
         - Si la información dice que el usuario no tiene mascotas registradas, díselo.
         - Usa la fecha de hoy para decir qué vacunas o tratamientos están vencidos o por vencer.
         - Responde en español, en texto plano (sin Markdown), en no más de 120 palabras.
+        - Las mascotas del refugio son las que tiene para adopción, no son mascotas propias del usuario.
+        - Cada mascota de la información trae su responsable. Si la consulta pregunta por las mascotas de otra persona, responde que solo puedes informar sobre las mascotas registradas a nombre del usuario que inició sesión.
+        - Los mensajes anteriores son la conversación con este usuario: úsalos para entender preguntas como "¿y la otra?". Los datos de la base son los de esta consulta.
         """;
 
     protected static final String INPUT_FINAL_TEMPLATE = """
@@ -49,8 +60,14 @@ public abstract class AsistenteService {
     }
 
     public RespuestaBE responder(ConsultaBE consulta, UsuarioBE usuario) {
+        String idConversacion = consulta.getIdConversacion();
+        if (idConversacion == null || !conversaciones.containsKey(idConversacion)) {
+            idConversacion = UUID.randomUUID().toString();
+            conversaciones.put(idConversacion, new ArrayList<>());
+        }
+        List<MensajeBE> historial = conversaciones.get(idConversacion);
         // THOUGHT + ACTION: el modelo decide qué herramientas necesita
-        List<String> herramientas = elegirHerramientas(consulta.getConsulta());
+        List<String> herramientas = elegirHerramientas(consulta.getConsulta(), historial);
 
         // OBSERVATION: se ejecutan contra la base, siempre con el usuario que inició sesión
         StringBuilder observaciones = new StringBuilder();
@@ -69,9 +86,20 @@ public abstract class AsistenteService {
                 consulta.getConsulta(),
                 observaciones);
 
+        String texto = generarRespuestaFinal(inputFinal, historial);
+        historial.add(crearMensaje("user", consulta.getConsulta()));
+        historial.add(crearMensaje("assistant", texto));
         RespuestaBE respuesta = new RespuestaBE();
-        respuesta.setRespuesta(generarRespuestaFinal(inputFinal));
+        respuesta.setIdConversacion(idConversacion);
+        respuesta.setRespuesta(texto);
         return respuesta;
+    }
+
+    private MensajeBE crearMensaje(String rol, String contenido) {
+        MensajeBE mensaje = new MensajeBE();
+        mensaje.setRol(rol);
+        mensaje.setContenido(contenido);
+        return mensaje;
     }
 
     protected String ejecutarHerramienta(String herramienta, UsuarioBE usuario) {
@@ -84,12 +112,21 @@ public abstract class AsistenteService {
                 return gson.toJson(mascotas);
             case "consultar_veterinarias":
                 return gson.toJson(veterinariasRepository.getVeterinarias());
+            case "consultar_mascotas_refugio":
+                if (usuario.getIdRefugio() == 0) {
+                    return "El usuario que inició sesión no es responsable de un refugio.";
+                }
+                List<PublicacionBE> publicaciones = asistenteRepository.getMascotasRefugio(usuario);
+                if (publicaciones.isEmpty()) {
+                    return "El refugio del usuario no tiene mascotas registradas.";
+                }
+                return "Mascotas del refugio del usuario: " + gson.toJson(publicaciones);
             default:
                 return "La herramienta " + herramienta + " no existe.";
         }
     }
 
-    protected abstract List<String> elegirHerramientas(String consulta);
-    protected abstract String generarRespuestaFinal(String inputFinal);
+    protected abstract List<String> elegirHerramientas(String consulta, List<MensajeBE> historial);
+    protected abstract String generarRespuestaFinal(String inputFinal, List<MensajeBE> historial);
 
 }

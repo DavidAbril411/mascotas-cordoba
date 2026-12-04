@@ -1,310 +1,6 @@
 use mascotas_cba
 go
 
-drop procedure if exists dbo.ins_sesion
-drop procedure if exists dbo.get_usuario_refugio
-drop table if exists dbo.sesiones
-drop table if exists dbo.logs_integraciones
-drop table if exists dbo.horarios_refugios
-drop table if exists dbo.publicaciones_adopcion
-drop table if exists dbo.caracteristicas_mascotas
-drop table if exists dbo.dominio_rasgos_mascotas
-drop table if exists dbo.rasgos_mascotas
-drop table if exists dbo.informacion_sanitaria
-drop table if exists dbo.tipos_atencion_sanitaria
-drop table if exists dbo.mascotas
-drop table if exists dbo.refugios
-drop table if exists dbo.profesionales_veterinarias
-drop table if exists dbo.ciudadanos
-drop table if exists dbo.configuracion_veterinatarias
-drop table if exists dbo.veterinarias
-drop table if exists dbo.atributos_sistema
-go
-
-/* ------------------------------------------
-   Tabla: atributos_sistema
-   ------------------------------------------ */
-create table dbo.atributos_sistema
-(
- cod_atributo			varchar(20)		not null
-						constraint PK__atributos_sistema__END primary key,
- desc_atributo			varchar(255)	not null,
- tipo_dato				varchar(20)		not null,
- observ_atributo		varchar(255)	null
-)
-go
-
-insert into dbo.atributos_sistema(cod_atributo, desc_atributo, tipo_dato, observ_atributo)
-values('URL', 'URL del servicio', 'varchar', null),
-      ('TECNOLOGIA', 'Tecnología servicio', 'varchar', 'REST / SOAP'),
-      ('PARAMETROS', 'Parametros servicio', 'varchar', null),
-      ('API_KEY', 'Api Key', 'varchar', null),
-      ('ESTADO', 'Estado de la veterinaria', 'varchar', 'A: Activa / I: Inactiva'),
-      ('HORARIOS', 'Horarios de atención', 'varchar', null),
-      ('SERVICIOS', 'Servicios que presta', 'varchar', 'Códigos de tipos_atencion_sanitaria separados por coma')
-go
-
-/* ------------------------------------------
-   Tabla: veterinarias
-   ------------------------------------------ */
-create table dbo.veterinarias
-(
- id_veterinaria			integer			not null identity
-						constraint PK__veterinarias__END primary key,
- razon_social			varchar(255)	not null,
- correo					varchar(255)	not null,
- telefono				varchar(20)		null,
- domicilio				varchar(255)	null,
- habilitacion_municipal	varchar(20)		not null
-)
-go
-
-/* ------------------------------------------
-   Tabla: configuracion_veterinatarias
-   ------------------------------------------ */
-create table dbo.configuracion_veterinatarias
-(
- id_veterinaria			integer			not null
-						constraint FK__configuracion_veterinatarias__veterinarias__END references dbo.veterinarias
-						on delete cascade
-						on update cascade,
- cod_atributo			varchar(20)		not null
-						constraint FK__configuracion_veterinatarias__atributos_sistema__END references dbo.atributos_sistema,
- valor					varchar(4000)	not null,
- constraint PK__configuracion_veterinatarias__END
-			primary key (id_veterinaria, cod_atributo)
-)
-go
-
-/* ------------------------------------------
-   Tabla: ciudadanos
-   ------------------------------------------ */
-create table dbo.ciudadanos
-(
- id_ciudadano			integer			not null identity
-						constraint PK__ciudadanos__END primary key,
- apellido				varchar(40)		not null,
- nombre					varchar(100)	not null,
- cuil					varchar(11)		not null
-						constraint UK__ciudadanos__cuil__END unique,
- clave					varchar(20)		not null,
- correo					varchar(255)	not null,
- telefono				varchar(20)		null,
- domicilio				varchar(255)	null,
- habilitado				bit				not null
-)
-go
-
-/* ------------------------------------------
-   Tabla: profesionales_veterinarias
-   ------------------------------------------ */
-create table dbo.profesionales_veterinarias
-(
- id_veterinaria			integer			not null
-						constraint FK__profesionales_veterinarias__veterinarias__END references dbo.veterinarias
-						on delete cascade
-						on update cascade,
- id_profesional			integer			not null
-						constraint FK__profesionales_veterinarias__ciudadanos__END references dbo.ciudadanos,
- baja					bit				not null,
- constraint PK__profesionales_veterinarias__END
-			primary key (id_veterinaria, id_profesional)
-)
-go
-
-/* ------------------------------------------
-   Tabla: refugios
-   ------------------------------------------ */
-create table dbo.refugios
-(
- id_refugio				integer			not null identity
-						constraint PK__refugios__END primary key,
- razon_social			varchar(255)	not null,
- correo					varchar(255)	not null,
- telefono				varchar(20)		null,
- domicilio				varchar(255)	null,
- habilitacion_municipal	varchar(20)		not null,
- id_responsable			integer			not null
-						constraint FK__refugios__ciudadanos__END references dbo.ciudadanos
-)
-go
-
-/* ------------------------------------------
-   Tabla: mascotas
-   ------------------------------------------ */
-create table dbo.mascotas
-(
- nro_reg_municipal		integer			not null identity
-						constraint PK__mascotas__END primary key,
- nombre					varchar(100)	not null,
- sexo					varchar(1)		not null,
- año_nacimiento			smallint		null,
- microchip				varchar(20)		null,
- vive					bit				not null,
- id_responsable			integer			null
-						constraint FK__mascotas__ciudadanos__END references dbo.ciudadanos,
- id_refugio				integer			null
-						constraint FK__mascotas__refugios__END references dbo.refugios
-)
-go
-
-/* ------------------------------------------
-   Tabla: tipos_atencion_sanitaria
-   ------------------------------------------ */
-create table dbo.tipos_atencion_sanitaria
-(
- cod_tipo_atencion		varchar(3)		not null
-						constraint PK__tipos_atencion_sanitaria__END primary key,
- desc_tipo_atencion		varchar(50)		not null
-)
-go
-
-insert into dbo.tipos_atencion_sanitaria(cod_tipo_atencion, desc_tipo_atencion)
-values('VAC', 'Vacunación'),
-      ('DES', 'Desparasitación'),
-      ('EST', 'Esterilización'),
-      ('CAS', 'Castración')
-go
-
-/* ------------------------------------------
-   Tabla: informacion_sanitaria
-   ------------------------------------------ */
-create table dbo.informacion_sanitaria
-(
- nro_reg_municipal		integer			not null
-						constraint FK__informacion_sanitaria__mascotas__END references dbo.mascotas
-						on delete cascade
-						on update cascade,
- nro_registro			integer			not null,
- fecha_atencion			date			not null,
- cod_tipo_atencion		varchar(3)		not null
-						constraint FK__informacion_sanitaria__tipos_atencion_sanitaria__END references dbo.tipos_atencion_sanitaria,
- detalle_atencion		varchar(4000)	null,
- fecha_vencimiento		date			null,
- id_veterinaria			integer			not null,
- id_profesional			integer			not null,
- constraint FK__informacion_sanitaria__profesionales_veterinarias__END
-			foreign key (id_veterinaria, id_profesional) references dbo.profesionales_veterinarias,
- constraint PK__informacion_sanitaria__END
-			primary key (nro_reg_municipal, nro_registro)
-)
-go
-
-/* ------------------------------------------
-   Tabla: rasgos_mascotas
-   ------------------------------------------ */
-create table dbo.rasgos_mascotas
-(
- cod_rasgo				varchar(3)		not null
-						constraint PK__rasgos_mascotas__END primary key,
- nom_rasgo				varchar(50)		not null
-)
-go
-
-insert into dbo.rasgos_mascotas(cod_rasgo, nom_rasgo)
-values('ESP', 'Especie'),
-      ('RAZ', 'Raza'),
-      ('PEL', 'Pelaje')
-go
-
-/* ------------------------------------------
-   Tabla: dominio_rasgos_mascotas
-   ------------------------------------------ */
-create table dbo.dominio_rasgos_mascotas
-(
- cod_rasgo				varchar(3)		not null
-						constraint FK__dominio_rasgos_mascotas__rasgos_mascotas__END references dbo.rasgos_mascotas
-						on delete cascade
-						on update cascade,
- nro_valor_dominio		smallint		not null,
- nom_valor_dominio		varchar(100)	not null,
- constraint PK__dominio_rasgos_mascotas__END
-			primary key (cod_rasgo, nro_valor_dominio)
-)
-go
-
-insert into dbo.dominio_rasgos_mascotas(cod_rasgo, nro_valor_dominio, nom_valor_dominio)
-values('ESP', 1, 'Perro'),
-      ('ESP', 2, 'Gato')
-go
-
-/* ------------------------------------------
-   Tabla: caracteristicas_mascotas
-   ------------------------------------------ */
-create table dbo.caracteristicas_mascotas
-(
- nro_reg_municipal		integer			not null
-						constraint FK__caracteristicas_mascotas__mascotas__END references dbo.mascotas
-						on delete cascade
-						on update cascade,
- cod_rasgo				varchar(3)		not null
-						constraint FK__caracteristicas_mascotas__rasgos_mascotas__END references dbo.rasgos_mascotas,
- nro_caracteristica		smallint		not null,
- nro_valor_dominio		smallint		null,
- valor_caracteristica	varchar(255)	null,
- constraint FK__caracteristicas_mascotas__dominio_rasgos_mascotas__END
-			foreign key (cod_rasgo, nro_valor_dominio) references dbo.dominio_rasgos_mascotas,
- constraint PK__caracteristicas_mascotas__END
-			primary key (nro_reg_municipal, cod_rasgo, nro_caracteristica)
-)
-go
-
-/* ------------------------------------------
-   Tabla: publicaciones_adopcion
-   ------------------------------------------ */
-create table dbo.publicaciones_adopcion
-(
- nro_publicacion		integer			not null identity
-						constraint PK__publicaciones_adopcion__END primary key,
- nro_reg_municipal		integer			not null
-						constraint FK__publicaciones_adopcion__mascotas__END references dbo.mascotas,
- id_refugio				integer			not null
-						constraint FK__publicaciones_adopcion__refugios__END references dbo.refugios,
- fecha_publicacion		date			not null,
- caracteristicas_mascota	varchar(4000)	null,
- condicion_adopcion		varchar(4000)	null,
- foto					varchar(max)	null,
- estado_publicacion		varchar(1)		not null	-- A: Activa, P: Pausada, F: Finalizada
-)
-go
-
-/* ------------------------------------------
-   Tabla: horarios_refugios
-   (agregada al modelo lógico: horarios de atención de cada refugio, RF18)
-   ------------------------------------------ */
-create table dbo.horarios_refugios
-(
- id_refugio				integer			not null
-						constraint FK__horarios_refugios__refugios__END references dbo.refugios
-						on delete cascade
-						on update cascade,
- nro_horario			smallint		not null,
- dias					varchar(50)		not null,
- hora_desde				time			not null,
- hora_hasta				time			not null,
- constraint PK__horarios_refugios__END
-			primary key (id_refugio, nro_horario)
-)
-go
-
-/* ------------------------------------------
-   Tabla: logs_integraciones
-   (agregada al modelo lógico: registro de lo que pasó en cada
-   integración con las veterinarias, RNF06 y RNF08)
-   ------------------------------------------ */
-create table dbo.logs_integraciones
-(
- nro_log				integer			not null identity
-						constraint PK__logs_integraciones__END primary key,
- fecha					datetime		not null,
- proceso				varchar(50)		not null,
- organizacion			varchar(255)	null,
- referencia				varchar(100)	null,
- detalle				varchar(4000)	not null,
- error					bit				not null
-)
-go
-
 /* ------------------------------------------
    Procedimiento: get_ciudadano
    ------------------------------------------ */
@@ -483,6 +179,53 @@ begin
           and r.cod_rasgo         = 'RAZ'
    where p.id_refugio = @id_refugio
    order by p.nro_publicacion
+
+end
+go
+
+/* ------------------------------------------
+   Procedimiento: .get_mascotas_refugio
+   ------------------------------------------ */
+create or alter procedure dbo.get_mascotas_refugio
+(
+ @id_refugio		integer
+)
+as
+begin
+
+  select nroPublicacion         = p.nro_publicacion,
+         nrm                    = 'MUN-' + right('000000' + convert(varchar(10), m.nro_reg_municipal), 6),
+         nombre                 = m.nombre,
+         nomEspecie             = iif(m.sexo = 'H', left(d.nom_valor_dominio, len(d.nom_valor_dominio) - 1) + 'a', d.nom_valor_dominio),
+         sexo                   = m.sexo,
+         edad                   = case
+                                    when m.año_nacimiento is null then null
+                                    when year(getdate()) - m.año_nacimiento = 1 then '1 año'
+                                    else convert(varchar(5), year(getdate()) - m.año_nacimiento) + ' años'
+                                  end,
+         raza                   = r.valor_caracteristica,
+         caracteristicasMascota = p.caracteristicas_mascota,
+         condicionAdopcion      = p.condicion_adopcion,
+         estadoPublicacion = case p.estado_publicacion
+                                 when 'A' then 'Activa'
+                                 when 'P' then 'Pendiente'
+                                 when 'F' then 'Finalizada'
+                                 else 'Sin publicación'
+                               end
+    from dbo.mascotas m (nolock)
+         left join dbo.publicaciones_adopcion p (nolock)
+           on m.nro_reg_municipal = p.nro_reg_municipal
+         left join dbo.caracteristicas_mascotas e (nolock)
+           on m.nro_reg_municipal = e.nro_reg_municipal
+          and e.cod_rasgo         = 'ESP'
+         left join dbo.dominio_rasgos_mascotas d (nolock)
+           on e.cod_rasgo         = d.cod_rasgo
+          and e.nro_valor_dominio = d.nro_valor_dominio
+         left join dbo.caracteristicas_mascotas r (nolock)
+           on m.nro_reg_municipal = r.nro_reg_municipal
+          and r.cod_rasgo         = 'RAZ'
+   where m.id_refugio = @id_refugio
+   order by m.nombre
 
 end
 go
@@ -910,6 +653,7 @@ create or alter procedure dbo.ins_atencion_veterinaria
  @vive						bit,
  @fecha_atencion			date,
  @cod_tipo_atencion			varchar(3),
+ @nro_detalle smallint,
  @detalle					varchar(4000)	= null,
  @fecha_proxima				date			= null,
  @cuil_profesional			varchar(11),
@@ -988,9 +732,15 @@ begin
 
   if @nro_registro is null
      begin
-       select @nro_registro = isnull(max(nro_registro), 0) + 1
-         from dbo.informacion_sanitaria
+       select @nro_registro = x.nro_registro
+         from (select nro_registro,
+          orden = row_number() over (order by nro_registro)
+         from dbo.informacion_sanitaria (nolock)
         where nro_reg_municipal = @nro_reg_municipal
+         and fecha_atencion = @fecha_atencion
+         and cod_tipo_atencion = @cod_tipo_atencion
+         and id_veterinaria = @id_veterinaria) x
+        where x.orden = @nro_detalle
 
        insert into dbo.informacion_sanitaria(nro_reg_municipal, nro_registro, fecha_atencion, cod_tipo_atencion, detalle_atencion, fecha_vencimiento, id_veterinaria, id_profesional)
        values(@nro_reg_municipal,
@@ -1076,7 +826,8 @@ create or alter procedure dbo.get_info_sanitaria_ciudadano
 as
 begin
 
-  select nrm              = 'MUN-' + right('000000' + convert(varchar(10), m.nro_reg_municipal), 6),
+  select responsable = c.apellido + ', ' + c.nombre,
+         nrm              = 'MUN-' + right('000000' + convert(varchar(10), m.nro_reg_municipal), 6),
          nombre           = m.nombre,
          especie          = d.nom_valor_dominio,
          sexo             = m.sexo,
@@ -1262,101 +1013,9 @@ begin
                                   from dbo.informacion_sanitaria u (nolock)
                                  where u.nro_reg_municipal = i.nro_reg_municipal
                                    and u.cod_tipo_atencion = i.cod_tipo_atencion)
-   order by t.desc_tipo_atencion
+   order by t.desc_tipo_atencion, i.nro_registro
 
 end
 go
 
 -- execute dbo.get_practicas_vigentes @nro_reg_municipal=1
-
-/* ------------------------------------------
-   Datos iniciales: usuario de refugio
-   ------------------------------------------ */
-insert into dbo.ciudadanos(apellido, nombre, cuil, clave, correo, telefono, domicilio, habilitado)
-values('PEREZ', 'JUAN', '20123456789', '123456', 'juan.perez@ubp.edu.ar', '3515551234', 'AV. DONATO ALVAREZ 380', 1)
-go
-
-insert into dbo.refugios(razon_social, correo, telefono, domicilio, habilitacion_municipal, id_responsable)
-values('REFUGIO HUELLITAS', 'huellitas@refugio.org', '3515554321', 'CAMINO A SAN CARLOS KM 5', 'HM-0001', 1)
-go
-
-/* ------------------------------------------
-   Datos iniciales: segundo refugio y horarios de atención
-   ------------------------------------------ */
-insert into dbo.ciudadanos(apellido, nombre, cuil, clave, correo, telefono, domicilio, habilitado)
-values('GOMEZ', 'MARIA', '27301234567', '123456', 'maria.gomez@ubp.edu.ar', '3515559876', 'BV. SAN JUAN 1250', 1)
-go
-
-insert into dbo.refugios(razon_social, correo, telefono, domicilio, habilitacion_municipal, id_responsable)
-values('REFUGIO COLITAS FELICES', 'colitas@refugio.org', '3515558765', 'AV. RAFAEL NUÑEZ 4200', 'HM-0005', 2)
-go
-
-insert into dbo.horarios_refugios(id_refugio, nro_horario, dias, hora_desde, hora_hasta)
-values(1, 1, 'Lunes a viernes', '09:00', '17:00'),
-      (1, 2, 'Sábados', '10:00', '13:00'),
-      (2, 1, 'Martes a domingos', '14:00', '19:00')
-go
-
-/* ------------------------------------------
-   Datos iniciales: veterinarias adheridas
-   ------------------------------------------ */
-insert into dbo.veterinarias(razon_social, correo, telefono, domicilio, habilitacion_municipal)
-values('VETERINARIA SAN ROQUE', 'contacto@vetsanroque.com.ar', '3514221100', 'AV. COLON 1540', 'HV-0001'),
-      ('CLINICA VETERINARIA DEL PARQUE', 'turnos@vetdelparque.com.ar', '3514685500', 'AV. HIPOLITO YRIGOYEN 480', 'HV-0002'),
-      ('VETERINARIA HUELLAS', 'info@vethuellas.com.ar', '3514773200', 'AV. RECTA MARTINOLLI 7150', 'HV-0003'),
-      ('CENTRO VETERINARIO ALBERDI', 'consultas@vetalberdi.com.ar', '3514809900', 'AV. DUARTE QUIROS 2100', 'HV-0004'),
-      ('VETERINARIA LOS ALAMOS', 'info@vetlosalamos.com.ar', '3514551800', 'AV. SABATTINI 3300', 'HV-0005')
-go
-
-insert into dbo.configuracion_veterinatarias(id_veterinaria, cod_atributo, valor)
-values(1, 'ESTADO', 'A'),
-      (1, 'HORARIOS', 'Lunes a viernes de 09:00 a 19:00 · Sábados de 09:00 a 13:00'),
-      (1, 'SERVICIOS', 'VAC,DES,CAS'),
-      (2, 'ESTADO', 'A'),
-      (2, 'HORARIOS', 'Lunes a sábados de 08:30 a 20:00'),
-      (2, 'SERVICIOS', 'VAC,DES,EST,CAS'),
-      (3, 'ESTADO', 'A'),
-      (3, 'HORARIOS', 'Lunes a viernes de 10:00 a 18:00'),
-      (3, 'SERVICIOS', 'VAC,DES'),
-      (4, 'ESTADO', 'A'),
-      (4, 'HORARIOS', 'Todos los días de 00:00 a 24:00'),
-      (4, 'SERVICIOS', 'VAC,EST,CAS'),
-      (5, 'ESTADO', 'I'),
-      (5, 'HORARIOS', 'Lunes a viernes de 09:00 a 13:00'),
-      (5, 'SERVICIOS', 'VAC')
-go
-
-/* ------------------------------------------
-   Datos iniciales: integración con las veterinarias
-   Todo lo que hace falta para consumir los servicios de cada
-   veterinaria está acá, no en el código:
-   - TECNOLOGIA: REST o SOAP (elige el cliente que se usa).
-   - URL: dirección base de los servicios de la veterinaria.
-   - PARAMETROS: JSON con cómo se llama cada operación del contrato
-     en esa veterinaria (ruta REST o servicio + operación SOAP).
-   - API_KEY: credencial que la veterinaria le dio a la Municipalidad.
-   Las veterinarias 2 (REST) y 4 (SOAP) quedan configuradas pero
-   apagadas en la demo, para mostrar la tolerancia a fallos.
-   ------------------------------------------ */
-insert into dbo.configuracion_veterinatarias(id_veterinaria, cod_atributo, valor)
-values(1, 'TECNOLOGIA', 'REST'),
-      (1, 'URL', 'http://localhost:8091/api/v1'),
-      (1, 'PARAMETROS', '{"mascotasPendientes": "/mascotas/pendientes", "nroRegMunicipal": "/mascotas/nro-reg-municipal", "atenciones": "/atenciones/listado"}'),
-      (1, 'API_KEY', 'VET1kR7pQ2mZ9xL4sT8vN3bH6yW1cF5dG0aJ'),
-      (2, 'TECNOLOGIA', 'REST'),
-      (2, 'URL', 'http://localhost:8092/api/v1'),
-      (2, 'PARAMETROS', '{"mascotasPendientes": "/mascotas/pendientes", "nroRegMunicipal": "/mascotas/nro-reg-municipal", "atenciones": "/atenciones/listado"}'),
-      (2, 'API_KEY', 'VET2mW4nB8vC1xZ6kL9pQ3rT7yH2sD5fG0aJ'),
-      (3, 'TECNOLOGIA', 'SOAP'),
-      (3, 'URL', 'http://localhost:8095/services'),
-      (3, 'PARAMETROS', '{"mascotasPendientes": {"servicio": "/mascotas", "namespace": "http://services.veterinariaws.das.ubp.edu.ar/", "serviceName": "MascotasServiceService", "portName": "MascotasServicePort", "operacion": "getMascotasPendientes"},
-                         "nroRegMunicipal": {"servicio": "/mascotas", "namespace": "http://services.veterinariaws.das.ubp.edu.ar/", "serviceName": "MascotasServiceService", "portName": "MascotasServicePort", "operacion": "actNroRegMunicipal"},
-                         "atenciones": {"servicio": "/atenciones", "namespace": "http://services.veterinariaws.das.ubp.edu.ar/", "serviceName": "AtencionesServiceService", "portName": "AtencionesServicePort", "operacion": "getAtenciones"}}'),
-      (3, 'API_KEY', 'VET3pL6qR1sT5vW9xZ2bC4nM8kH3jD7fG0aJ'),
-      (4, 'TECNOLOGIA', 'SOAP'),
-      (4, 'URL', 'http://localhost:8096/services'),
-      (4, 'PARAMETROS', '{"mascotasPendientes": {"servicio": "/mascotas", "namespace": "http://services.veterinariaws.das.ubp.edu.ar/", "serviceName": "MascotasServiceService", "portName": "MascotasServicePort", "operacion": "getMascotasPendientes"},
-                         "nroRegMunicipal": {"servicio": "/mascotas", "namespace": "http://services.veterinariaws.das.ubp.edu.ar/", "serviceName": "MascotasServiceService", "portName": "MascotasServicePort", "operacion": "actNroRegMunicipal"},
-                         "atenciones": {"servicio": "/atenciones", "namespace": "http://services.veterinariaws.das.ubp.edu.ar/", "serviceName": "AtencionesServiceService", "portName": "AtencionesServicePort", "operacion": "getAtenciones"}}'),
-      (4, 'API_KEY', 'VET4sD2fG6hJ1kL5zX9cV3bN7mQ4wE8rT0aJ')
-go

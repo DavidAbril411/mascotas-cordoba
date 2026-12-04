@@ -1,5 +1,6 @@
 package ar.edu.ubp.das.mascotasrest.asistente.repositories;
 
+import ar.edu.ubp.das.mascotasrest.BE.PublicacionBE;
 import ar.edu.ubp.das.mascotasrest.BE.UsuarioBE;
 import ar.edu.ubp.das.mascotasrest.asistente.BE.InfoSanitariaBE;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -23,4 +24,8 @@ public class AsistenteRepository {
         );
     }
 
+    public List<PublicacionBE> getMascotasRefugio(UsuarioBE usuario) {
+        return jdbcTemplate.query("exec dbo.get_mascotas_refugio ?",
+                new BeanPropertyRowMapper<>(PublicacionBE.class), usuario.getIdRefugio());
+    }
 }
